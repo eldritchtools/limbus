@@ -23,7 +23,6 @@ export default function ZoomPanViewer({ width, height, initialScale = 1, minScal
     const [coordinates, setCoordinates] = useState(null);
     const [selectedCoordinates, setSelectedCoordinates] = useState(null);
     const [copied, setCopied] = useState(false);
-    const [zoomMode, setZoomMode] = useLocalState("mapZoomMode", "scroll");
     const mouseDownPos = useRef(null);
     const dragged = useRef(false);
 
@@ -68,10 +67,7 @@ export default function ZoomPanViewer({ width, height, initialScale = 1, minScal
     };
 
     const handleClick = (event, zoomIn) => {
-        if (zoomMode === "click" && !dragged.current) {
-            zoomIn(0.5, 150);
-            dragged.current = false;
-        }
+        if (!dragged.current) zoomIn(0.5, 150);
 
         const coords = getImageCoordinates(event);
         if (!coords) return;
@@ -81,14 +77,13 @@ export default function ZoomPanViewer({ width, height, initialScale = 1, minScal
     };
 
     const handleContextMenu = (event, zoomOut) => {
-        if (zoomMode !== "click") return;
         event.preventDefault();
 
-        if(dragged.current) {
+        if (dragged.current) {
             dragged.current = false;
             return;
         }
-        
+
         zoomOut(0.5, 150);
     };
 
@@ -102,7 +97,7 @@ export default function ZoomPanViewer({ width, height, initialScale = 1, minScal
         <TransformWrapper
             initialScale={initialScale} minScale={minScale} maxScale={maxScale}
             centerOnInit limitToBounds={false} smooth
-            wheel={{ disabled: zoomMode === "click", step: 0.002 }}
+            wheel={{ wheelEnabled: false, activationKeys: ["Control"], step: 0.002 }}
             pinch={{ disabled: false }}
             doubleClick={{ disabled: true }}
             panning={{ disabled: false, velocityDisabled: true }}
@@ -114,9 +109,9 @@ export default function ZoomPanViewer({ width, height, initialScale = 1, minScal
                         <button type="button" onClick={() => zoomIn(0.1, 150)} aria-label="Zoom in" title="Zoom in">+</button>
                         <button type="button" onClick={() => zoomOut(0.1, 150)} aria-label="Zoom out" title="Zoom out">−</button>
                         <button type="button" className={styles.reset} onClick={() => resetTransform(150)}>Reset</button>
-                        <button type="button" className={styles.zoomMode} onClick={() => setZoomMode(mode => mode === "scroll" ? "click" : "scroll")}>
-                            Zoom Mode: {zoomMode === "scroll" ? "Scroll" : "Click"}
-                        </button>
+                        <div type="button" className={styles.zoomMode}>
+                            Ctrl+Scroll or <br /> Click to zoom
+                        </div>
                     </div>
 
                     {centerOnRef && <CenterOnRef ref={centerOnRef} width={width} height={height} />}

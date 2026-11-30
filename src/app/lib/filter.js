@@ -128,7 +128,7 @@ export function filterByFilters(type, items, filters, additionalFilter, strictFi
 
         for (const filterType in f) {
             if (type === "identity") {
-                if (filterType === "egoTier") return false;
+                // if (filterType === "egoTier") return false;
                 if (!(filterType in identityFilterMatchFunctions)) continue;
 
                 if (strictFiltering) {
@@ -137,7 +137,7 @@ export function filterByFilters(type, items, filters, additionalFilter, strictFi
                     if (!f[filterType].some(x => identityFilterMatchFunctions[filterType](x, item))) return false;
                 }
             } else if (type === "ego") {
-                if (filterType === "identityTier") return false;
+                // if (filterType === "identityTier") return false;
                 if (!(filterType in egoFilterMatchFunctions)) continue;
 
                 if (strictFiltering) {
@@ -154,7 +154,7 @@ export function filterByFilters(type, items, filters, additionalFilter, strictFi
                     if (!f[filterType].some(x => giftFilterMatchFunctions[filterType](x, item))) return false;
                 }
             } else if (type === "announcer") {
-                return false;
+                continue;
             } else if (type === "facade") {
                 if (!(filterType in facadeFilterMatchFunctions)) continue;
                 if (!f[filterType].some(x => facadeFilterMatchFunctions[filterType](x, item))) return false;
@@ -175,10 +175,12 @@ export function filterByFilters(type, items, filters, additionalFilter, strictFi
                 if (!(filterType in giftFilterMatchFunctions)) continue;
                 if (fe[filterType].some(x => giftFilterMatchFunctions[filterType](x, item))) return false;
             } else if (type === "announcer") {
-
+                continue;
             } else if (type === "facade") {
+                if (!(filterType in facadeFilterMatchFunctions)) continue;
                 if (fe[filterType].some(x => facadeFilterMatchFunctions[filterType](x, item))) return false;
             } else if (type === "schema") {
+                if (!(filterType in schemaFilterMatchFunctions)) continue;
                 if (fe[filterType].some(x => schemaFilterMatchFunctions[filterType](x, item))) return false;
             }
         }
