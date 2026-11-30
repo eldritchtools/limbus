@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import FinishedScreen from "./FinishedScreen";
 import { constructArtworkQuizGenerator } from "./generator";
@@ -326,12 +326,26 @@ function MultiplayerGuesser({ mode, setMode, settings, setSettings, quiz, identi
 }
 
 export default function ArtworkGuesserPage() {
-    const [identities, identitiesLoading] = useData("identities_mini");
+    const [identitiesRaw, identitiesRawLoading] = useData("identities_mini");
+    const [identities, identitiesLoading] = useMemo(() => {
+        if (identitiesRawLoading) return [{}, true];
+
+        return [
+            Object.fromEntries(Object.entries(identitiesRaw).filter(([, x]) => (x.identityGroup ?? []).length === 0)),
+            false
+        ]
+    }, [identitiesRaw, identitiesRawLoading]);
+
     const [mode, setMode] = useState(null);
     const quiz = useQuiz(GUESSER_ID);
     const [settings, setSettings] = useState(null);
 
     const handleSetMode = async mode => {
+        // quiz.registerChecker((a, s) => {
+        //     const answers = [a, ...(identities[a].identityGroup ?? [])];
+        //     return answers.includes(s);
+        // })
+
         if (mode === "standard" || mode === "multi") {
             const saved = await getLocalStore("guessers").get(GUESSER_ID);
             if (saved) setSettings(saved);
