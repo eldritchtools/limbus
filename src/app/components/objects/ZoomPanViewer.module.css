@@ -81,6 +81,7 @@
     margin-left: 2px;
     font-size: 13px;
     grid-column: span 3;
+    text-align: center;
 }
 
 .coordinates {

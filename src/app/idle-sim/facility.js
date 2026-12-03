@@ -1,4 +1,5 @@
-import { DEPARTMENT_BASE_COST, DEPARTMENT_COST_GROWTH, MAX_CYCLE_LENGTH, MAX_DEPARTMENT_AGENTS, MAX_DEPARTMENT_SUBJECTS, MAX_DEPARTMENTS } from "./constants";
+import { MAX_CYCLE_LENGTH, MAX_DEPARTMENT_AGENTS, MAX_DEPARTMENT_SUBJECTS, MAX_DEPARTMENTS } from "./constants";
+import { hasAssignmentBlockingStatus } from "./statuses";
 import { isAgentOnExpedition } from "./util";
 
 export function findAgentDepartment(state, agentId) {
@@ -28,6 +29,8 @@ export function assignAgent(state, agentId, departmentIndex, agentIndex) {
     if (!department || !state.agents[agentId]) return null;
     if (department.agent_ids.includes(agentId) || isAgentOnExpedition(state, agentId)) return null;
     if (!Number.isInteger(agentIndex) || agentIndex < 0 || agentIndex >= department.agent_ids.length) return null;
+    if (hasAssignmentBlockingStatus(state.agents[agentId]?.statuses) ||
+        hasAssignmentBlockingStatus(state.agents[department.agent_ids[agentIndex]]?.statuses)) return null;
 
     const nextState = structuredClone(state);
     for (const other of nextState.departments) removeAgentFromDepartment(other, agentId);
@@ -43,6 +46,7 @@ export function assignAgent(state, agentId, departmentIndex, agentIndex) {
 
 export function unassignAgent(state, agentId) {
     if (!state.departments.some(department => department.agent_ids.includes(agentId))) return null;
+    if (hasAssignmentBlockingStatus(state.agents[agentId].statuses)) return null;
 
     const nextState = structuredClone(state);
     for (const department of nextState.departments) removeAgentFromDepartment(department, agentId);
@@ -55,6 +59,12 @@ export function assignSubject(data, state, subjectId, departmentIndex, subjectIn
     if (department.subject_ids.includes(subjectId)) return null;
     if (!Number.isInteger(subjectIndex) || subjectIndex < 0 || subjectIndex >= department.subject_ids.length) return null;
 
+    const blockingStatuses = [
+        ...(data.subjects[subjectId].reassignBlockingStatuses ?? []),
+        ...(data.subjects[department.subject_ids[subjectIndex]]?.reassignBlockingStatuses ?? [])
+    ]
+    if (department.agent_ids.some(id => (state.agents[id]?.statuses ?? []).some(st => blockingStatuses.includes(st.id)))) return null;
+
     const nextState = structuredClone(state);
     for (const other of nextState.departments) removeSubjectFromDepartment(other, subjectId);
 
@@ -66,11 +76,16 @@ export function assignSubject(data, state, subjectId, departmentIndex, subjectIn
     return nextState;
 }
 
-export function unassignSubject(state, subjectId) {
-    if (!state.departments.some(department => department.subject_ids.includes(subjectId))) return null;
+export function unassignSubject(data, state, subjectId) {
+    const department = state.departments.find(dept => dept.subject_ids.includes(subjectId));
+    if(!department) return null;
+    
+    const blockingStatuses = data.subjects[subjectId].reassignBlockingStatuses ?? [];
+    if (department.agent_ids.some(id => (state.agents[id]?.statuses ?? []).some(st => blockingStatuses.includes(st.id)))) return null;
 
     const nextState = structuredClone(state);
-    for (const department of nextState.departments) removeSubjectFromDepartment(department, subjectId);
+    const target = nextState.departments.find(dept => dept.subject_ids.includes(subjectId))
+    removeSubjectFromDepartment(target, subjectId);
     return nextState;
 }
 

@@ -1,3 +1,4 @@
+import { getAgentEffectiveStats } from "./gear";
 import { applyStatus } from "./statuses";
 import { checkConditions, getAffinityIndex, numberCompare } from "./util";
 
@@ -30,6 +31,10 @@ const CONDITIONS = {
         const enemy = state.enemyState[state.enemyIndex];
         if (!enemy) return false;
         return (enemy.statuses ?? []).some(st => st.id === condition.id);
+    },
+    wave_turn: (data, state, condition) => {
+        if(!state.expedition) return false;
+        return state.expedition.wave_turn === condition.value;
     }
 };
 
@@ -60,11 +65,75 @@ export function resolveGearStatEffects(data, state, agent, stats, conditionals =
             const trueEffects = effect.effects.filter(effect => effect.type in STAT_EFFECTS);
             if (trueEffects.length === 0) continue;
             if (!conditionals) continue;
-            if (!checkConditions(data, { state, agent }, CONDITIONS, effect.conditions, effect.conditionOp ?? "and")) continue;
+            if (!checkConditions(data, { ...state, agent }, CONDITIONS, effect.conditions, effect.conditionOp ?? "and")) continue;
 
             for (const trueEffect of trueEffects) STAT_EFFECTS[trueEffect.type]?.(stats, trueEffect);
         } else {
             STAT_EFFECTS[effect.type]?.(stats, effect);
+        }
+    }
+}
+
+const WORK_EFFECTS = {
+    "W-11_heal": (data, state, effect) => {
+        const stats = getAgentEffectiveStats(data, state, state.agent);
+        state.agent.hp += stats.offense[getAffinityIndex("lust")] * 0.025;
+    },
+    "A-8_heal": (data, state, effect) => {
+        const stats = getAgentEffectiveStats(data, state, state.agent);
+        state.agent.hp += stats.offense[getAffinityIndex("lust")] * 0.025;
+    },
+    heal_hp: (data, state, effect) => {
+        if (effect.target === "self") {
+            state.agent.hp += effect.value;
+        } else if (effect.target === "all_agents_in_department") {
+            state.department.agent_ids.forEach(id => state.state.agents[id].hp += effect.value);
+        }
+    },
+    heal_sp: (data, state, effect) => {
+        if (effect.target === "self") {
+            state.agent.sp += effect.value;
+        } else if (effect.target === "all_agents_in_department") {
+            state.department.agent_ids.forEach(id => state.state.agents[id].sp += effect.value);
+        }
+    }
+}
+
+export function resolveGearWorkEffects(data, state) {
+    for (const effect of compileEffects(data, state.agent)) {
+        if ("conditions" in effect || "effects" in effect) {
+            const trueEffects = effect.effects.filter(effect => effect.type in WORK_EFFECTS);
+            if (trueEffects.length === 0) continue;
+            if (!checkConditions(data, state, CONDITIONS, effect.conditions, effect.conditionOp ?? "and")) continue;
+
+            for (const trueEffect of trueEffects) WORK_EFFECTS[trueEffect.type]?.(data, state, trueEffect);
+        } else {
+            WORK_EFFECTS[effect.type]?.(data, state, effect);
+        }
+    }
+}
+
+const PRE_DAMAGE_EFFECTS = {
+    shield: (data, state, effect, index, stats) => {
+        if (effect.target === "self") {
+            stats[index].shield ??= 0
+            stats[index].shield += effect.value;
+        }
+    }
+}
+
+export function resolveAgentPreDamageStatEffects(data, state, stats) {
+    for (let i = 0; i < state.agents.length; i++) {
+        for (const effect of compileEffects(data, state.agents[i])) {
+            if ("conditions" in effect || "effects" in effect) {
+                const trueEffects = effect.effects.filter(effect => effect.type in PRE_DAMAGE_EFFECTS);
+                if (trueEffects.length === 0) continue;
+                if (!checkConditions(data, state, CONDITIONS, effect.conditions, effect.conditionOp ?? "and")) continue;
+
+                for (const trueEffect of trueEffects) PRE_DAMAGE_EFFECTS[trueEffect.type]?.(data, state, trueEffect, i, stats);
+            } else {
+                PRE_DAMAGE_EFFECTS[effect.type]?.(data, state, effect, i, stats);
+            }
         }
     }
 }
@@ -104,7 +173,18 @@ export function resolveGearDamageEffects(data, state, stats, initDamageToEnemy, 
 
 const EXPEDITION_EFFECTS = {
     heal_hp: (data, state, effect) => {
-        state.agent.hp += effect.value;
+        if (effect.target === "self") {
+            state.agent.hp += effect.value;
+        } else if (effect.target === "all_allies") {
+            state.agents.forEach(agent => agent.hp += effect.value);
+        }
+    },
+    heal_sp: (data, state, effect) => {
+        if (effect.target === "self") {
+            state.agent.sp += effect.value;
+        } else if (effect.target === "all_allies") {
+            state.agents.forEach(agent => agent.sp += effect.value);
+        }
     },
     buff_self: (data, state, effect) => {
         applyStatus(data, state.state, state.agent, effect.status);
@@ -119,6 +199,15 @@ const EXPEDITION_EFFECTS = {
                 applyStatus(data, state.state, enemy, effect.status);
             }
         }
+    },
+    "W-11_heal": (data, state, effect) => {
+        const target = state.agents.reduce((min, current) => current.hp < min.hp ? current : min, state.agents[0]);
+        const stats = getAgentEffectiveStats(data, state, state.agent);
+        target.hp += stats.offense[getAffinityIndex("lust")] * 0.025;
+    },
+    "A-8_heal": (data, state, effect) => {
+        const stats = getAgentEffectiveStats(data, state, state.agent);
+        state.agent.hp += stats.offense[getAffinityIndex("lust")] * 0.025;
     }
 }
 
@@ -127,10 +216,14 @@ export function resolveGearExpeditionEffects(data, state) {
         for (const effect of compileEffects(data, agent)) {
             if ("conditions" in effect || "effects" in effect) {
                 const trueEffects = effect.effects.filter(effect => effect.type in EXPEDITION_EFFECTS);
-                if (trueEffects.length === 0) continue;
-                if (!checkConditions(data, { ...state, agent }, CONDITIONS, effect.conditions, effect.conditionOp ?? "and")) continue;
+                const falseEffects = (effect.falseEffects ?? []).filter(effect => effect.type in EXPEDITION_EFFECTS);
+                if (trueEffects.length === 0 && falseEffects.length === 0) continue;
+                if (checkConditions(data, { ...state, agent }, CONDITIONS, effect.conditions, effect.conditionOp ?? "and")) {
+                    for (const trueEffect of trueEffects) EXPEDITION_EFFECTS[trueEffect.type]?.(data, { ...state, agent }, trueEffect);
+                } else {
+                    for (const trueEffect of falseEffects) EXPEDITION_EFFECTS[trueEffect.type]?.(data, { ...state, agent }, trueEffect);
+                }
 
-                for (const trueEffect of trueEffects) EXPEDITION_EFFECTS[trueEffect.type]?.(data, { ...state, agent }, trueEffect);
             } else {
                 EXPEDITION_EFFECTS[effect.type]?.(data, { ...state, agent }, effect);
             }

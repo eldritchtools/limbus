@@ -21,6 +21,7 @@ export function useQuiz(id, generateQuiz) {
     const [problem, setProblem] = useState(null);
     const [currentAnswer, setCurrentAnswer] = useState(null);
     const generateQuizRef = useRef(generateQuiz);
+    const checkAnswerRef = useRef((answer, submission) => answer === submission);
 
     async function start(startSettings) {
         triggerGameStartGAEvent(id, startSettings.mode);
@@ -86,7 +87,7 @@ export function useQuiz(id, generateQuiz) {
     async function submitGuess(answer) {
         const newAnswers = [...answers, answer];
         setAnswers(newAnswers);
-        if (answer === currentAnswer) {
+        if (checkAnswerRef.current(answer, currentAnswer)) {
             setScore(s => s + 1);
             setResults(p => [...p, true]);
             if (settings.mode === "daily") updateDailyStats(true);
@@ -136,6 +137,10 @@ export function useQuiz(id, generateQuiz) {
         generateQuizRef.current = generator;
     }
 
+    function registerChecker(checker) {
+        checkAnswerRef.current = checker;
+    }
+
     function setFields(fields) {
         if ("phase" in fields) setPhase(fields.phase);
         if ("round" in fields) setRound(fields.round);
@@ -151,6 +156,6 @@ export function useQuiz(id, generateQuiz) {
 
     return {
         phase, quiz, problem, currentAnswer, round, score, answers, results, settings, dailyStats,
-        start, submitGuess, skip, next, returnToSetup, registerGenerator, setFields, generateProblem
+        start, submitGuess, skip, next, returnToSetup, registerGenerator, registerChecker, setFields, generateProblem
     };
 }

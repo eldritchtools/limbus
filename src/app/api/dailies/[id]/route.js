@@ -36,7 +36,8 @@ export async function GET(request, { params }) {
     if (!quiz) {
         if (id === "artwork") {
             const data = await fetchDataFile("identities_mini");
-            quiz = await generateArtworkQuiz(data, artworkDailySettings, loadImagePixels);
+            const identities = Object.fromEntries(Object.entries(data).filter(([, x]) => (x.identityGroup ?? []).length === 0));
+            quiz = await generateArtworkQuiz(identities, artworkDailySettings, loadImagePixels);
         } else if (id === "voiceline") {
             const data = await fetchDataFile("ego_voicelines");
             quiz = generateVoicelineQuiz(data, voicelineDailySettings);

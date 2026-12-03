@@ -74,7 +74,7 @@ function Item({ idleSim, tab }) {
                     <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "0.4rem", width: "100%", textAlign: "center" }}>
                         <div className={styles.tile} style={{ padding: "0.3rem" }}>
                             <span style={{ fontSize: "0.75rem", opacity: 0.8 }}>Owned</span>
-                            <span style={{ fontSize: "1.2rem", fontWeight: "bold" }}>{itemState}</span>
+                            <span style={{ fontSize: "1.2rem", fontWeight: "bold" }}>{itemState} / {itemData.max_copies}</span>
                         </div>
                         <div className={styles.tile} style={{ padding: "0.3rem" }}>
                             <span style={{ fontSize: "0.75rem", opacity: 0.8 }}>Equipped</span>

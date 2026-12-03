@@ -193,16 +193,19 @@ export function GearMenuSelector({ value, setValue, type, options, styleOverride
         return <div key={option.id} className={styles.selectorItemInner}
             style={{
                 flexDirection: "row", alignItems: "center", justifyContent: "center",
-                border: "none", width: triggerItem ? "auto" : "200px"
+                border: "none", width: triggerItem || type === "gifts" ? "60px" : "200px"
             }}
             {...getIdleSimTooltipProps(type, option.id)}
         >
-            {triggerItem && (
-                type === "weapons" ? <Icon path={"offense level"} size={32} /> :
-                    type === "armor" ? <Icon path={"defense level"} size={32} /> :
-                        <GiftSprite width={64} height={64} src={value.src} />
+            {triggerItem ? (
+                type === "weapons" ? <><Icon path={"offense level"} size={32} /><span>{option.name}</span></> :
+                    type === "armor" ? <><Icon path={"defense level"} size={32} /><span>{option.name}</span></> :
+                        <GiftSprite width={60} height={60} src={value.src} />
+            ) : (
+                type === "gifts" ?
+                    <GiftSprite width={60} height={60} src={option.src} /> :
+                    <span>{option.name}</span>
             )}
-            {(type !== "gifts" || !triggerItem) && <span>{option.name}</span>}
         </div>
     }
 
@@ -220,7 +223,7 @@ export function GearMenuSelector({ value, setValue, type, options, styleOverride
                 </div>
 
     return <Selector value={value} setValue={setValue} options={options}
-        rowItems={2} optionWidth={200} buildOption={buildOption}
+        rowItems={type === "gifts" ? 5 : 2} optionWidth={type === "gifts" ? 60 : 200} buildOption={buildOption}
         defaultDisplay={defaultOption} styleOverride={styleOverride}
     />
 }

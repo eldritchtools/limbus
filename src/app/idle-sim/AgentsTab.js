@@ -10,6 +10,7 @@ import { AgentSprite, GiftSprite } from "./icons";
 import styles from "./idleSim.module.css";
 import { getIdleSimTooltipProps } from "./idleSimTooltip";
 import { AgentSpriteSelector } from "./selectors";
+import { constructStatusesString } from "./statuses";
 import { agentXpToNext, findAgentExpedition, formatSp, sum } from "./util";
 import Icon from "../components/icons/Icon";
 import KeywordIcon from "../components/icons/KeywordIcon";
@@ -361,12 +362,6 @@ function AgentsScreen({ idleSim }) {
                         const xpToNext = agentXpToNext(agent.level);
                         const xpPercent = Math.min(100, Math.round((agent.xp / xpToNext) * 100));
 
-                        const statuses = agent.statuses.map((x, i) => {
-                            const st = idleSim.data.statuses[x.id];
-                            if (!st) return null;
-                            return `${st.name} (${x.value})`
-                        }).filter(Boolean);
-
                         return <div key={agentId} className={className} onClick={() => handleSelectAgent(agentId)} style={{ position: "relative", width: "100%", maxWidth: "600px" }}>
                             {agent.unspent_points > 0 &&
                                 <div style={{ position: "absolute", width: "10px", height: "10px", background: uiColors.red, top: "5px", right: "5px", borderRadius: "50%", zIndex: 5 }} />
@@ -403,10 +398,11 @@ function AgentsScreen({ idleSim }) {
                                 </div>
                             </div>
 
-                            {statuses.length > 0 && <>
-                                <span>Statuses:</span>
-                                {statuses.join(", ")}
-                            </>}
+                            {agent.statuses.length > 0 && (() => {
+                                const str = constructStatusesString(idleSim.data, agent.statuses);
+                                if (str.length > 0) return <span>Statuses: {str}</span>
+                                return null;
+                            })()}
 
                             <div style={{ display: "flex", flexDirection: "row", gap: "0.5rem", alignItems: "center" }} onClick={e => e.stopPropagation()}>
                                 {arranging && <div style={{ display: "flex", gap: "0.2rem" }}>

@@ -8,6 +8,7 @@ import { AgentSprite, EnemySprite } from "./icons";
 import styles from "./idleSim.module.css";
 import { AgentMenuSelector, ScheduleMenuSelector, SubjectMenuSelector } from "./selectors";
 import { getOutcomeChances } from "./simulation";
+import { constructStatusesString } from "./statuses";
 import { getSubjectPayout } from "./subjects";
 import { formatNumber, formatSp } from "./util";
 import { HorizontalDivider } from "../components/objects/Dividers";
@@ -19,7 +20,7 @@ import { uiColors } from "../lib/colors";
 function DepartmentScreen({ idleSim, freeAgents, freeSubjects, handleAssignAgent, handleAssignSubject }) {
     const [department, subjects, agents, agentStats] = useMemo(() => {
         const department = idleSim.state.departments[idleSim.uiState.department];
-        const subjects = department.subject_ids.map(id => id ? { ...idleSim.data.subjects[id], ...idleSim.state.subjects[id] } : null);
+        const subjects = department.subject_ids.map(id => id ? { id, ...idleSim.data.subjects[id], ...idleSim.state.subjects[id] } : null);
 
         const agents = department.agent_ids.map(id => id ? idleSim.state.agents[id] : null);
         const agentStats = agents.map(agent => agent ? getAgentEffectiveStats(idleSim.data, idleSim.state, agent, false) : null);
@@ -85,6 +86,13 @@ function DepartmentScreen({ idleSim, freeAgents, freeSubjects, handleAssignAgent
                             <StatTable data={subject} />
                         </div>
                         {subject.desc && <span style={{ maxWidth: "400px" }}>{subject.desc}</span>}
+                        {(idleSim.data.subjects[subject.id].statuses ?? []).map(st => {
+                            const status = idleSim.data.statuses[st];
+                            const statusCurrent = subject.statuses.find(x => typeof x === "object" && x.id === st)?.value ?? undefined;
+                            return <span key={st} style={{ maxWidth: "400px", textAlign: "center", fontSize: "0.7rem" }}>
+                                {status.name}: {status.desc}{statusCurrent ? ` (${statusCurrent})` : ""}
+                            </span>
+                        })}
                     </React.Fragment> :
                     <React.Fragment key={i}>
                         {i !== 0 && <HorizontalDivider />}
@@ -133,6 +141,11 @@ function DepartmentScreen({ idleSim, freeAgents, freeSubjects, handleAssignAgent
                         <div style={{ display: "flex", flexDirection: "column", gap: "0.2rem", maxWidth: "400px" }}>
                             {getAgentGearEffectList(idleSim.data, agent).map((x, i) => <span key={i}>{x}</span>)}
                         </div>
+                        {agent.statuses.length > 0 && (() => {
+                            const str = constructStatusesString(idleSim.data, agent.statuses);
+                            if (str.length > 0) return <span>Statuses: {str}</span>
+                            return null;
+                        })()}
                     </React.Fragment> :
                     <React.Fragment key={i}>
                         {i !== 0 && <HorizontalDivider />}
