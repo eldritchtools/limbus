@@ -23,6 +23,8 @@ const MD_LUNACY = 750;
 const MAINTENANCE_LUNACY = 300;
 const REFRESH_LUNACY = n => 26 * (n * (n + 1)) / 2;
 const UPTIE_LUNACY = 40;
+const MONTHLY_SUPPLY_DAILY = 65;
+const MONTHLY_BATCH_DAILY = 39;
 
 function LunacySection({ title, remain, status, onStatusChange, children }) {
     return <div className={styles.section}>
@@ -115,7 +117,7 @@ function SummarySection({ computations, current, setCurrent, other, setOther }) 
     </div>
 }
 
-function RecurringSection({ startDate, endDate, dailyRefresh, upties, total, weeks, days, setStartDate, setEndDate, setDailyRefresh, setUpties }) {
+function RecurringSection({ startDate, endDate, dailyRefresh, upties, total, weeks, days, setStartDate, setEndDate, setDailyRefresh, setUpties, lunacyPacks, setLunacyPacks }) {
     const [timers, timersLoading] = useData("timers");
 
     const quickSetOptions = useMemo(() => {
@@ -216,6 +218,33 @@ function RecurringSection({ startDate, endDate, dailyRefresh, upties, total, wee
                             </div>
                         </td>
                         <td style={{ color: uiColors.red }}>{(-1 * REFRESH_LUNACY(dailyRefresh) * days).toLocaleString()}</td>
+                    </tr>
+                    <tr>
+                        <td>Daily Lunacy from Packs</td>
+                        <td>
+                            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", alignItems: "center", justifyItems: "center" }}>
+                                <label style={{ display: "flex", alignItems: "center" }}>
+                                    <input type="checkbox" style={{ border: "none" }} checked={lunacyPacks.includes("monthly-supply")}
+                                        onChange={e => e.target.checked ?
+                                            setLunacyPacks(p => [...p, "monthly-supply"]) :
+                                            setLunacyPacks(p => p.filter(x => x !== "monthly-supply"))
+                                        } />
+                                    Monthly Supply ({MONTHLY_SUPPLY_DAILY} / day)
+                                </label>
+                                <label style={{ display: "flex", alignItems: "center" }}>
+                                    <input type="checkbox" style={{ border: "none" }} checked={lunacyPacks.includes("monthly-batch")}
+                                        onChange={e => e.target.checked ?
+                                            setLunacyPacks(p => [...p, "monthly-batch"]) :
+                                            setLunacyPacks(p => p.filter(x => x !== "monthly-batch"))
+                                        } />
+                                    Monthly Batch ({MONTHLY_BATCH_DAILY} / day)
+                                </label>
+                            </div>
+                        </td>
+                        <td>{(
+                            ((lunacyPacks.includes("monthly-supply") ? MONTHLY_SUPPLY_DAILY : 0) +
+                                (lunacyPacks.includes("monthly-batch") ? MONTHLY_BATCH_DAILY : 0)) * days
+                        ).toLocaleString()}</td>
                     </tr>
                     <tr>
                         <td>Uptie Rewards</td>
@@ -485,6 +514,7 @@ export default function LunacyCalculatorPage() {
     const [startDate, setStartDate] = useState(getToday());
     const [endDate, setEndDate] = useState(getToday());
     const [dailyRefresh, setDailyRefresh] = useState(0);
+    const [lunacyPacks, setLunacyPacks] = useState([]);
 
     const [initializing, setInitializing] = useState(true);
     const [firstSave, setFirstSave] = useState(true);
@@ -509,6 +539,7 @@ export default function LunacyCalculatorPage() {
             if (data.startDate) setStartDate(p => p.localeCompare(data.startDate) < 0 ? data.startDate : p);
             if (data.endDate) setEndDate(data.endDate);
             if (data.dailyRefresh) setDailyRefresh(data.dailyRefresh);
+            if (data.lunacyPacks) setLunacyPacks(data.lunacyPacks);
         }
 
         getLocalStore("lunacyCalc").get("main").then(handleData);
@@ -518,7 +549,7 @@ export default function LunacyCalculatorPage() {
         if (initializing) return;
 
         const saveData = async () => {
-            const data = { id: "main", current, other, userState, upties, startDate, endDate, dailyRefresh };
+            const data = { id: "main", current, other, userState, upties, startDate, endDate, dailyRefresh, lunacyPacks };
             await getLocalStore("lunacyCalc").save(data);
 
             if (firstSave) {
@@ -538,7 +569,7 @@ export default function LunacyCalculatorPage() {
         }, 1000);
 
         return () => clearTimeout(saveTimeout.current);
-    }, [initializing, firstSave, current, other, userState, upties, startDate, endDate, dailyRefresh]);
+    }, [initializing, firstSave, current, other, userState, upties, startDate, endDate, dailyRefresh, lunacyPacks]);
 
     const computations = useMemo(() => {
         if (lunacyDataLoading) return new Array(10).fill(null);
@@ -565,7 +596,9 @@ export default function LunacyCalculatorPage() {
 
         const weeks = countThursdays(startDate, endDate);
         const days = countDays(startDate, endDate);
-        const recurringTotal = (MD_LUNACY + MAINTENANCE_LUNACY) * weeks - REFRESH_LUNACY(dailyRefresh) * days + upties * UPTIE_LUNACY;
+
+        const packs = ((lunacyPacks.includes("monthly-supply") ? MONTHLY_SUPPLY_DAILY : 0) + (lunacyPacks.includes("monthly-batch") ? MONTHLY_BATCH_DAILY : 0)) * days
+        const recurringTotal = (MD_LUNACY + MAINTENANCE_LUNACY) * weeks - REFRESH_LUNACY(dailyRefresh) * days + upties * UPTIE_LUNACY + packs;
 
         let storyClaimed = 0;
         let storyTotal = 0;
@@ -633,7 +666,7 @@ export default function LunacyCalculatorPage() {
             eventRemain, eventStatus,
             paidPassRemain, paidPassStatus
         };
-    }, [lunacyData, lunacyDataLoading, current, other, userState, startDate, endDate, dailyRefresh, upties]);
+    }, [lunacyData, lunacyDataLoading, current, other, userState, startDate, endDate, dailyRefresh, upties, lunacyPacks]);
 
     if (initializing || lunacyDataLoading) return <LoadingContentPageTemplate />;
 
@@ -658,6 +691,7 @@ export default function LunacyCalculatorPage() {
                 startDate={startDate} endDate={endDate} dailyRefresh={dailyRefresh} upties={upties}
                 total={computations.recurringTotal} weeks={computations.weeks} days={computations.days}
                 setStartDate={setStartDate} setEndDate={setEndDate} setDailyRefresh={setDailyRefresh} setUpties={setUpties}
+                lunacyPacks={lunacyPacks} setLunacyPacks={setLunacyPacks}
             />
         </div>
 
