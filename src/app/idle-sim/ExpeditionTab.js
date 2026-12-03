@@ -125,6 +125,8 @@ function ExpeditionTileOngoing({ idleSim, expedition }) {
                 >
                     Confirm
                 </div>
+                
+                {expedition.event && <span className="sub-text">Event Available</span>}
             </div>
 
             <div className={styles.clickableTile}
@@ -211,7 +213,7 @@ function ExpeditionTileEvent({ idleSim, event }) {
                 <div style={{ display: "flex", flexDirection: "column", gap: "0.2rem", fontSize: "0.85rem" }}>
                     {event.result.effects.length > 0 ?
                         event.result.effects.map((effect, i) => (
-                            <span key={i}>{eventEffectToText(idleSim.data, effect)}</span>
+                            <span key={i}>{eventEffectToText(idleSim.data, idleSim.state, effect)}</span>
                         )) :
                         <span style={{ opacity: 0.8 }}>Nothing happened.</span>
                     }
@@ -222,6 +224,13 @@ function ExpeditionTileEvent({ idleSim, event }) {
                 >
                     Confirm
                 </div>
+            </div>
+
+            <div className={styles.clickableTile}
+                onClick={() => idleSim.updateUiState({ dispatching: true, dispatchingId: event.expedition_id, agents: event.agent_ids })}
+                style={{ position: "absolute", bottom: "2px", right: "2px" }}
+            >
+                Repeat Expedition
             </div>
         </ExpeditionTileBase>
 

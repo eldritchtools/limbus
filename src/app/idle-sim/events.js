@@ -1,19 +1,39 @@
 import { gearTypeToText, getAgentEffectiveStats, grantGear } from "./gear";
-import { getAffinityIndex } from "./util";
+import { getAffinityIndex, numberCompare } from "./util";
 
 const CONDITIONS = {
     agent_any_offense: (data, state, agents, condition) => {
         return agents.some(agent => {
             const stats = getAgentEffectiveStats(data, state, agent, false);
-            return condition.affinities.some(affinity => stats.offense[getAffinityIndex(affinity)] >= condition.target);
+            return condition.affinities.some(affinity => numberCompare(stats.offense[getAffinityIndex(affinity)], condition.target, condition.comp));
         });
+    },
+    agent_all_offense: (data, state, agents, condition) => {
+        return agents.some(agent => {
+            const stats = getAgentEffectiveStats(data, state, agent, false);
+            return condition.affinities.every(affinity => numberCompare(stats.offense[getAffinityIndex(affinity)], condition.target, condition.comp));
+        });
+    },
+    agents_total_hp: (data, state, agents, condition) => {
+        return numberCompare(agents.reduce((acc, agent) => acc + agent.hp, 0), condition.target, condition.comp);
     }
 }
 
 const CONDITIONS_TEXT = {
     agent_any_offense: (data, condition) => {
         return `A participating agent must have at least ${condition.target} offense rating for at least one of the following affinities: ${condition.affinities.join(", ")}.`
+    },
+    agent_all_offense: (data, condition) => {
+        return `A participating agent must have at least ${condition.target} offense rating for all of the following affinities: ${condition.affinities.join(", ")}.`
+    },
+    agents_total_hp: (data, condition) => {
+        return `Participating agents must have at least ${condition.target} total remaining HP.`
     }
+}
+
+function eventTargets(agents, target) {
+    if (target === "all") return agents;
+    return [];
 }
 
 const EFFECTS = {
@@ -25,7 +45,34 @@ const EFFECTS = {
         drop_type: effect.drop_type,
         id: effect.id,
         granted: grantGear(data, state, effect.drop_type, effect.id)
-    })
+    }),
+    heal_hp: (data, state, agents, effect) => {
+        eventTargets(agents, effect.target).forEach(agent => agent.hp += effect.value);
+
+        return {
+            type: "heal_hp",
+            target: effect.target,
+            value: effect.value
+        }
+    },
+    heal_sp: (data, state, agents, effect) => {
+        eventTargets(agents, effect.target).forEach(agent => agent.sp += effect.value);
+
+        return {
+            type: "heal_sp",
+            target: effect.target,
+            value: effect.value
+        }
+    },
+    recover_panicked_agent: (data, state, agents, effect) => {
+        const panicked = agents.filter(agent => (agent.statuses ?? []).some(st => st.type === "panic"));
+        if (panicked.length === 0) return { type: "recover_panicked_agent", agentId: null };
+        const target = panicked[Math.floor(Math.random() * panicked.length)];
+        target.sp = 0;
+        target.statuses = target.statuses.filter(st => st.type !== "panic");
+
+        return { type: "recover_panicked_agent", agentId: target.id };
+    }
 };
 
 export function getEligibleEventOptions(data, state, agentIds, eventId) {
@@ -79,7 +126,6 @@ export function chooseEventOption(data, state, id, optionIndex) {
 
     const event = nextState.pending_events.find(event => event.id === id);
     event.result = { option_index: optionIndex, effects: result.filter(Boolean) };
-    event.agent_ids = [];
     return nextState;
 }
 
@@ -92,11 +138,25 @@ export function dismissEvent(state, id) {
     return nextState;
 }
 
-export function eventEffectToText(data, effect) {
+function eventTargetText(target) {
+    switch (target) {
+        case "all": return "participating agents"
+        default: return "";
+    }
+}
+
+export function eventEffectToText(data, state, effect) {
     switch (effect.type) {
         case "drop":
             if (effect.granted) return `Gained a ${gearTypeToText(effect.drop_type)}: ${data[effect.drop_type][effect.id].name}`
             else return `Failed to gain a ${gearTypeToText(effect.drop_type)} due to having the max allowed copies: ${data[effect.drop_type][effect.id].name}`
+        case "heal_hp":
+            return `Healed ${effect.value} HP for ${eventTargetText(effect.target)}.`
+        case "heal_sp":
+            return `Healed ${effect.value} SP for ${eventTargetText(effect.target)}.`
+        case "recover_panicked_agent":
+            if (effect.agentId) return `Recovered ${state.agents[effect.agentId].name} from panic.`
+            return `No panicked agents to recover.`
         default:
             return "";
     }

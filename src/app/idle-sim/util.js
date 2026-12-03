@@ -164,16 +164,16 @@ export function createInitialDevState(data, serverTick) {
         subjects: Object.fromEntries(
             Object.entries(data.subjects).map(([id,]) => [id, { research_level: 0, research_xp: 0 }])
         ),
-        departments: [
-            {
-                label: "Department 1",
-                cycle_length: 8,
-                cycle_block: 0,
-                agent_ids: Array.from({ length: MAX_DEPARTMENT_AGENTS }, () => null),
-                subject_ids: Array.from({ length: MAX_DEPARTMENT_SUBJECTS }, () => null),
-                schedule: {}
-            },
-        ],
+        departments: Array.from({ length: 2 }, (x, i) =>
+        ({
+            label: `Department ${i + 1}`,
+            cycle_length: 8,
+            cycle_block: 0,
+            agent_ids: Array.from({ length: MAX_DEPARTMENT_AGENTS }, () => null),
+            subject_ids: Array.from({ length: MAX_DEPARTMENT_SUBJECTS }, () => null),
+            schedule: {}
+        }),
+        ),
         next_expedition_id: 1,
         expeditions: [],
         finished_expeditions: [],

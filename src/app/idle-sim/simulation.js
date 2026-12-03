@@ -4,13 +4,13 @@ import {
     MAX_SP, MIN_SP, BREAK_HP_PERCENT_HEAL, BREAK_SP_HEAL, INCAPACITATION_TICKS, PANIC_TICKS,
     SP_COMBAT_SWING, MAX_EXPEDITION_TICKS,
 } from "./constants";
-import { resolveGearDamageEffects, resolveGearExpeditionEffects } from "./effects";
+import { resolveAgentPreDamageStatEffects, resolveGearDamageEffects, resolveGearExpeditionEffects, resolveGearWorkEffects } from "./effects";
 import { resolveEnemyDamageStatEffects, resolveEnemyDamageEffects, resolveEnemyTickEndEffects, resolveEnemyPreDeathEffects } from "./enemies";
 import { getEligibleEventOptions } from "./events";
 import { constructEnemyState } from "./expeditions";
 import { getAgentEffectiveStats, } from "./gear";
 import { getSetting } from "./settings";
-import { resolveDamageStatStatuses, resolveDamageStatuses, resolveEnemyTickEndStatuses, resolveTickEndStatuses } from "./statuses";
+import { resolveDamageStatStatuses, resolveDamageStatuses, resolveEnemyTickEndStatuses, resolveSubjectTickEndStatuses, resolveTickEndStatuses } from "./statuses";
 import { getSubjectPayout, resolveSubjectPostWorkEffects, resolveSubjectWorkEffects, resolveSubjectWorkStatEffects } from "./subjects";
 import { clamp, isAgentOnExpedition, researchXpToNext, sum } from "./util";
 
@@ -57,7 +57,7 @@ function addResearchXp(research, subject, xp) {
     return research.research_level > startLevel;
 }
 
-function doWork(data, state, agent, subjectId, report) {
+function doWork(data, state, department, agent, subjectId, report) {
     const agentStats = getAgentEffectiveStats(data, state, agent);
     const subjectData = data.subjects[subjectId];
     const subjectState = state.subjects[subjectId];
@@ -72,7 +72,7 @@ function doWork(data, state, agent, subjectId, report) {
         damage += subjectStats.offense[i] * agentStats.defense[i];
     }
     agent.hp -= damage * mult.damage;
-    agent.sp -= subjectData.sp_cost * mult.damage;
+    agent.sp -= subjectStats.sp_cost * mult.damage;
     state.currency += currency;
 
     if (addAgentXp(agent, xp)) {
@@ -84,7 +84,8 @@ function doWork(data, state, agent, subjectId, report) {
         report.events.push({ type: "research_level_up", subject_id: subjectId, level: research.research_level });
     }
 
-    resolveSubjectWorkEffects(data, state, outcome, agent, subjectData);
+    resolveSubjectWorkEffects(data, state, outcome, agent, subjectData, subjectState);
+    resolveGearWorkEffects(data, { state, department, agent });
 
     return {
         action: "work",
@@ -132,7 +133,7 @@ function resolveDepartment(data, state, department, departmentIndex, report) {
 
             if (subject && state.subjects[subjectId] && department.subject_ids.includes(subjectId) && workers < subject.max_agents) {
                 workersBySubject[subjectId] = workers + 1;
-                entry = doWork(data, state, agent, subjectId, report);
+                entry = doWork(data, state, department, agent, subjectId, report);
             } else {
                 entry = takeBreak(agent);
             }
@@ -142,6 +143,9 @@ function resolveDepartment(data, state, department, departmentIndex, report) {
 
         report.entries.push({ agent_id: agent.id, department_id: departmentIndex, ...entry });
     }
+
+    const subjects = department.subject_ids.map(id => state.subjects[id]).filter(Boolean);
+    resolveSubjectTickEndStatuses(data, state, subjects);
 
     department.cycle_block = (slot + 1) % department.cycle_length;
 }
@@ -162,7 +166,7 @@ function resolveExpedition(data, state, expedition) {
         .filter(agent => agent && agent.hp > 0 && agent.sp > MIN_SP);
 
     const agentStats = agents.map(agent => {
-        const stats = getAgentEffectiveStats(data, state, agent);
+        const stats = getAgentEffectiveStats(data, { state, expedition }, agent);
         const spMultiplier = 1 + (agent.sp / MAX_SP) * SP_COMBAT_SWING;
         return { ...stats, offense: stats.offense.map(x => x * spMultiplier) };
     });
@@ -176,16 +180,17 @@ function resolveExpedition(data, state, expedition) {
         };
     });
 
-    resolveEnemyDamageStatEffects(data, { state, enemyState: expedition.enemy_state }, enemyStats);
+    resolveAgentPreDamageStatEffects(data, { state, agents, expedition }, agentStats);
+    resolveEnemyDamageStatEffects(data, { state, expedition, enemyState: expedition.enemy_state }, enemyStats);
 
     const damageToEnemies = enemyStats.map(() => 0);
-    const damageToAgents = agents.map(() => 0);
+    const damageToAgents = agents.map((agent, i) => (agentStats[i].shield ?? 0) * -1);
 
     agentStats.forEach((agent, a) => {
         enemyStats.forEach((enemy, e) => {
             const { damageToEnemy, damageToAgent } = resolveEnemyDamageEffects(
                 data,
-                { state, enemyState: expedition.enemy_state, enemyIndex: e, agentState: agents, agentIndex: a },
+                { state, expedition, enemyState: expedition.enemy_state, enemyIndex: e, agentState: agents, agentIndex: a },
                 { enemy, agent },
                 getDamage(agent.offense, enemy.defense, agents[a], expedition.enemy_state[e]) / enemyStats.length,
                 getDamage(enemy.offense, agent.defense, expedition.enemy_state[e], agents[a]) / agents.length
@@ -193,7 +198,7 @@ function resolveExpedition(data, state, expedition) {
 
             const { damageToEnemy: dte, damageToAgent: dta } = resolveGearDamageEffects(
                 data,
-                { state, enemyState: expedition.enemy_state, enemyIndex: e, agentState: agents, agentIndex: a },
+                { state, expedition, enemyState: expedition.enemy_state, enemyIndex: e, agentState: agents, agentIndex: a },
                 { enemy, agent },
                 damageToEnemy,
                 damageToAgent
@@ -223,7 +228,7 @@ function resolveExpedition(data, state, expedition) {
     let agentDefeated = 0;
     agents.forEach((agent, a) => {
         if (agent.hp > 0 && damageToAgents[a] > agent.hp) agentDefeated += 1;
-        agent.hp -= damageToAgents[a];
+        agent.hp -= Math.max(0, damageToAgents[a]);
     });
 
     expedition.ticks += 1;
@@ -243,10 +248,12 @@ function resolveExpedition(data, state, expedition) {
     const anyAgentUp = agents.some(agent => agent.hp > 0 && agent.sp > MIN_SP);
     let result = null;
 
+    expedition.wave_turn += 1;
     if (cleared && wave === expeditionData.waves.length - 1) {
         result = "cleared";
     } else if (cleared) {
         expedition.wave += 1;
+        expedition.wave_turn = 1;
         expedition.enemy_state = constructEnemyState(data, expedition.expedition_id, expedition.wave);
     } else if (!anyAgentUp || expedition.ticks >= MAX_EXPEDITION_TICKS) {
         result = "failed";
@@ -363,7 +370,7 @@ function finishTick(state, tick, report) {
         agent.hp = clamp(agent.hp, 0, agent.max_hp);
         agent.sp = clamp(agent.sp, MIN_SP, MAX_SP);
 
-        agent.statuses = agent.statuses.filter(status =>
+        agent.statuses = (agent.statuses ?? []).filter(status =>
             status.type === "incapacitated" || status.type === "panic" || status.until === undefined || status.until > tick);
 
         if (onExpedition.has(agent.id)) continue;

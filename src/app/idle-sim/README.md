@@ -529,7 +529,7 @@ Content is described by a **design level T**, the agent level it is built for. A
 | Enemy offense on the field per tick  | About 10% of the recommended team's combined HP, `0.1 × n × (95 + 5T) × G`                                 |
 | Expedition cost                      | About `80 x` the requirement typically split 50:50 between base and per agent costs                        |
 | Expedition XP per agent              | `5 x` the requirement                                                                                      |
-| Equipment base price                 | Weapon `450 ×`, armor `600 ×`, and gift `300 ×` the requirement (about 1.2, 1.6, and 0.8 days of one agent's income)            |
+| Equipment base price                 | Weapon `400 ×`, armor `500 ×`, and gift `250 ×` the requirement                                            |
 
 Here `n` is the expedition's recommended team size and `T` its recommended level, which set its difficulty.
 

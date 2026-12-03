@@ -77,7 +77,7 @@ export default function useIdleSim() {
         setError(null);
 
         try {
-            const result = user
+            const result = user && process.env.NODE_ENV !== "development"
                 ? await saveDBGame(stateToSave, revisionRef.current)
                 : await saveLocalGame(stateToSave, revisionRef.current);
 
@@ -103,7 +103,7 @@ export default function useIdleSim() {
         setError(null);
 
         try {
-            const result = user ? await loadDBGame() : await loadLocalGame();
+            const result = user && process.env.NODE_ENV !== "development" ? await loadDBGame() : await loadLocalGame();
             clockOffsetRef.current = getClockOffset(result.serverTime);
             const initialState = { ...createInitialState(result.serverTick), ...result.state };
 
@@ -228,7 +228,7 @@ export default function useIdleSim() {
             assignAgent: (agentId, departmentIndex, agentIndex) => { updateState(assignAgent(stateRef.current, agentId, departmentIndex, agentIndex)) },
             unassignAgent: agentId => { updateState(unassignAgent(stateRef.current, agentId)) },
             assignSubject: (subjectId, departmentIndex, subjectIndex) => { updateState(assignSubject(data, stateRef.current, subjectId, departmentIndex, subjectIndex)) },
-            unassignSubject: subjectId => { updateState(unassignSubject(stateRef.current, subjectId)) },
+            unassignSubject: subjectId => { updateState(unassignSubject(data, stateRef.current, subjectId)) },
             setCycleLength: (departmentIndex, cycleLength) => { updateState(setCycleLength(stateRef.current, departmentIndex, cycleLength)) },
             setScheduleBlock: (departmentIndex, agentId, block, subjectId) => { updateState(setScheduleBlock(data, stateRef.current, departmentIndex, agentId, block, subjectId)) },
             startExpedition: (expeditionId, agentIds) => { updateState(startExpedition(data, stateRef.current, expeditionId, agentIds)); },

@@ -1,6 +1,19 @@
 import { OUTCOMES, PAYOUT_PER_WE } from "./constants";
-import { applyStatus } from "./statuses";
-import { checkConditions, clamp, numberCompare, sum } from "./util";
+import { getAgentEffectiveStats } from "./gear";
+import { applyStatus, removeStatus } from "./statuses";
+import { checkConditions, clamp, getAffinityIndex, numberCompare, sum } from "./util";
+
+function evaluateTargets(state, target) {
+    if (target === "working_agent") return [state.agent];
+    if (target === "all_agents_in_dept") {
+        const dept = state.state.departments.find(dept => dept.subject_ids.includes(state.subject.id));
+        if (!dept) return [];
+
+        return dept.agent_ids.map(id => state.state.agents[id]).filter(Boolean);
+    }
+    if (target === "self") return [state.subjectState];
+    return [];
+}
 
 function getDefenseFactor(subject) {
     const averageDefense = sum(subject.defense) / subject.defense.length;
@@ -19,10 +32,21 @@ export function getSubjectPayout(data, subjectId, outcome) {
 }
 
 const VARS = {
-    working_agent_level: (data, state) => state.agent.level
+    working_agent_level: (data, state, condition) => state.agent.level,
+    agents_in_dept_with_status: (data, state, condition) => {
+        const dept = state.state.departments.find(dept => dept.subject_ids.includes(state.subject.id));
+        if (!dept) return [];
+
+        return dept.agent_ids.filter(id => id && (state.state.agents[id].statuses ?? []).some(st => st.id === condition.id)).length;
+    },
+    working_agent_offense: (data, state, condition) => {
+        const stats = getAgentEffectiveStats(data, state, state.agent, false);
+        return stats.offense[getAffinityIndex(condition.affinity)];
+    }
 }
 
 const WORK_STAT_CONDITIONS = {
+    always: (data, state, condition) => true,
     consecutive_work_blocks: (data, state, condition) => {
         if (state.subjectState.last_worked_tick === undefined || state.subjectState.last_worked_tick < state.state.game_tick - 1) {
             state.subjectState.consecutive_work_blocks = 1;
@@ -32,6 +56,15 @@ const WORK_STAT_CONDITIONS = {
 
         state.subjectState.last_worked_tick = state.state.game_tick;
         return numberCompare(state.subjectState.consecutive_work_blocks, condition.target, condition.comp)
+    },
+    work_count_mod: (data, state, condition) => {
+        if (state.subjectState.last_worked_tick === undefined || state.subjectState.last_worked_tick < state.state.game_tick) {
+            state.subjectState.work_count ??= 0;
+            state.subjectState.work_count += 1;
+        }
+
+        state.subjectState.last_worked_tick = state.state.game_tick;
+        return state.subjectState.work_count % condition.value === 0;
     }
 }
 
@@ -41,12 +74,37 @@ const WORK_STAT_EFFECTS = {
     },
     we_req_add: (data, state, effect, stats) => {
         stats.we_req += effect.value;
+    },
+    offense: (data, state, effect, stats) => {
+        stats.offense[getAffinityIndex(effect.affinity)] += effect.value;
+    },
+    offense_per_status: (data, state, effect, stats) => {
+        const statusValue = state.subjectState.statuses.find(st => st.id === effect.id)?.value ?? 0;
+        stats.offense[getAffinityIndex(effect.affinity)] += statusValue * effect.valuePer;
+    },
+    sp_cost_per_status: (data, state, effect, stats) => {
+        const statusValue = state.subjectState.statuses.find(st => st.id === effect.id)?.value ?? 0;
+        stats.sp_cost += statusValue * effect.valuePer;
+    },
+    "S-A9_offense": (data, state, effect, stats) => {
+        const dept = state.state.departments.find(dept => dept.subject_ids.includes(state.subjectData.id));
+        if (!dept) return stats;
+
+        dept.agent_ids
+            .map(id => state.state.agents[id])
+            .filter(agent => agent && agent.statuses.some(st => st.id === "Brainwashed"))
+            .forEach(agent => {
+                const agentStats = getAgentEffectiveStats(data, state, agent, false);
+                for (let i = 0; i < agentStats.offense.length; i++) {
+                    stats.offense[i] += agentStats.offense[i] * 0.25;
+                }
+            })
     }
 };
 
 export function resolveSubjectWorkStatEffects(data, state, agent, subjectData, subjectState) {
     const processingState = { state, agent, subjectData, subjectState };
-    const stats = { offense: [...subjectData.offense], defense: [...subjectData.defense], we_req: subjectData.we_req }
+    const stats = { offense: [...subjectData.offense], defense: [...subjectData.defense], we_req: subjectData.we_req, sp_cost: subjectData.sp_cost };
 
     for (const effect of subjectData.effects) {
         const trueEffects = effect.effects.filter(effect => effect.type in WORK_STAT_EFFECTS);
@@ -61,7 +119,7 @@ export function resolveSubjectWorkStatEffects(data, state, agent, subjectData, s
 const WORK_CONDITIONS = {
     always: (data, state, condition) => true,
     comp_var: (data, state, condition) => {
-        const val = VARS[condition.var](data, state);
+        const val = VARS[condition.var](data, state, condition);
         if (val === undefined) return false;
         return numberCompare(val, condition.target, condition.comp);
     },
@@ -80,28 +138,35 @@ const WORK_EFFECTS = {
         state.agent.sp -= effect.value
     },
     buff_target: (data, state, effect) => {
-        if (effect.target === "working_agent") {
-            applyStatus(data, state.state, state.agent, { type: "combat", ...effect.status });
-        } else if (effect.target === "all_agents_in_dept") {
-            const dept = state.state.departments.find(dept => dept.subject_ids.includes(state.subject.id));
-            if (!dept) return;
-            
-            for (const agentId of dept.agent_ids) {
-                if(!agentId) continue;
-                applyStatus(data, state.state, state.state.agents[agentId], { type: "combat", ...effect.status });
-            }
-        }
-    }
+        const targets = evaluateTargets(state, effect.target);
+        targets.forEach(target => applyStatus(data, state.state, target, { ...effect.status }));
+    },
+    remove_buff: (data, state, effect) => {
+        const targets = evaluateTargets(state, effect.target);
+        targets.forEach(target => removeStatus(target, effect.id));
+    },
+    fixed_damage: (data, state, effect) => {
+        const targets = evaluateTargets(state, effect.target);
+        targets.forEach(target => target.hp -= effect.value);
+    },
+    sp_damage: (data, state, effect) => {
+        const targets = evaluateTargets(state, effect.target);
+        targets.forEach(target => target.sp -= effect.value);
+    },
 };
 
-export function resolveSubjectWorkEffects(data, state, outcome, agent, subject) {
-    const processingState = { state, outcome, agent, subject };
+export function resolveSubjectWorkEffects(data, state, outcome, agent, subject, subjectState) {
+    const processingState = { state, outcome, agent, subject, subjectState };
 
     for (const effect of subject.effects) {
         const trueEffects = effect.effects.filter(effect => effect.type in WORK_EFFECTS);
-        if (trueEffects.length === 0) continue;
-        if (!checkConditions(data, processingState, WORK_CONDITIONS, effect.conditions, effect.conditionOp ?? "and")) continue;
-        for (const trueEffect of trueEffects) WORK_EFFECTS[trueEffect.type]?.(data, processingState, trueEffect);
+        const falseEffects = (effect.falseEffects ?? []).filter(effect => effect.type in WORK_EFFECTS);
+        if (trueEffects.length === 0 && falseEffects.length === 0) continue;
+        if (checkConditions(data, processingState, WORK_CONDITIONS, effect.conditions, effect.conditionOp ?? "and")) {
+            for (const trueEffect of trueEffects) WORK_EFFECTS[trueEffect.type]?.(data, processingState, trueEffect);
+        } else {
+            for (const trueEffect of falseEffects) WORK_EFFECTS[trueEffect.type]?.(data, processingState, trueEffect);
+        }
     }
 }
 

@@ -1,5 +1,5 @@
 import { addAgentXp, canWork } from "./agents";
-import { MAX_EXPEDITION_AGENTS } from "./constants";
+import { MAX_EXPEDITION_AGENTS, MIN_SP } from "./constants";
 import { gearTypeToText, getOwnedCopies, grantGear } from "./gear";
 import { isAgentOnExpedition } from "./util";
 
@@ -70,6 +70,7 @@ export function startExpedition(data, state, expeditionId, agentIds) {
         expedition_id: expeditionId,
         agent_ids: [...agentIds],
         wave: 0,
+        wave_turn: 1,
         enemy_state: constructEnemyState(data, expeditionId, 0),
         ticks: 0,
     });
@@ -78,14 +79,15 @@ export function startExpedition(data, state, expeditionId, agentIds) {
     return nextState;
 }
 
+function expeditionTargets(state, expedition, target) {
+    if (target === "all") return expedition.agent_ids.map(id => state.agents[id]).filter(Boolean);
+    return [];
+}
+
 function grantExpeditionRewards(data, state, expedition) {
     for (const reward of expedition.rewards ?? []) {
         if (reward.type === "xp") {
-            for (const agentId of expedition.agent_ids) {
-                const agent = state.agents[agentId];
-                if (!agent) continue;
-                addAgentXp(agent, reward.value);
-            }
+            expeditionTargets(state, expedition, "all").forEach(agent => addAgentXp(agent, reward.value))
         } else if (reward.type === "drop") {
             grantGear(data, state, reward.drop_type, reward.drop_id);
         } else if (reward.type === "subject") {

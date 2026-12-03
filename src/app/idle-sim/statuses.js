@@ -14,7 +14,7 @@ export function applyStatus(data, state, targetState, status) {
     });
 
     if (existing) {
-        if (existing.value && status.value) existing.value += status.value;
+        if (existing.value !== undefined && status.value !== undefined) existing.value += status.value;
         if (existing.until && status.ticks) existing.until = Math.max(existing.until, state.game_tick + status.ticks);
     } else {
         const statusType = data.statuses[status.id]?.type ?? null;
@@ -25,6 +25,12 @@ export function applyStatus(data, state, targetState, status) {
             until: status.ticks ? (state.game_tick ?? state.state.game_tick) + status.ticks : undefined
         });
     }
+}
+
+export function removeStatus(targetState, status) {
+    const statuses = (targetState.statuses ?? []).filter(st => st.id !== status);
+    if (statuses.length === 0) delete targetState.statuses;
+    else targetState.statuses = statuses;
 }
 
 const ATTACKER_DAMAGE_STAT_STATUSES = {
@@ -139,8 +145,19 @@ const TICK_END_STATUSES = {
         owner.hp -= status.value;
         owner.statuses = owner.statuses.filter(st => st.id !== "Shock");
     },
+    Bongy: (data, state, status, owner) => {
+        if (status.value < 0) owner.statuses = owner.statuses.filter(st => st.id !== "Bongy");
+        if (status.value > 3) status.value = 3;
+    },
     Karma: (data, state, status, owner) => {
         if (status.value >= 108) owner.remove = true;
+    },
+    Captive: (data, state, status, owner) => {
+        status.value += 1;
+        if (status.value >= 3) {
+            owner.hp -= 100;
+            owner.statuses = owner.statuses.filter(st => st.id !== "Captive");
+        }
     }
 }
 
@@ -158,4 +175,25 @@ export function resolveEnemyTickEndStatuses(data, state, enemies) {
             TICK_END_STATUSES[status.id]?.(data, state, status, enemy);
         }
     }
+}
+
+export function resolveSubjectTickEndStatuses(data, state, subjects) {
+    for (const subject of subjects) {
+        for (const status of (subject.statuses ?? [])) {
+            TICK_END_STATUSES[status.id]?.(data, state, status, subject);
+        }
+    }
+}
+
+export function constructStatusesString(data, statuses) {
+    return statuses.map(x => {
+        const st = data.statuses[x.id];
+        if (!st) return null;
+        return `${st.name}${x.value ? ` (${x.value})` : ""}${x.until ? ` (${x.until - idleSim.state.game_tick + 1} turns)` : ""}`
+    }).filter(Boolean).join(", ");
+}
+
+export function hasAssignmentBlockingStatus(statuses) {
+    if(!statuses) return false;
+    return statuses.some(st => ["Captive", "Brainwashed"].includes(st.id));
 }

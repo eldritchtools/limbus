@@ -120,6 +120,9 @@ const PRE_DEATH_EFFECTS = {
                 if (enemy.id === id) enemy.hp -= effect.value;
             }
         }
+    },
+    despawn_all_enemies: (data, state, effect) => {
+        state.enemyState.forEach(x => { x.remove = true; });
     }
 };
 

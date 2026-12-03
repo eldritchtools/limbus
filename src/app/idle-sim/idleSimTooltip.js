@@ -3,6 +3,7 @@
 import { StatTable } from "./components";
 import { getAgentEffectiveStats, getAgentGearEffectList } from "./gear";
 import { EnemySprite, GiftSprite } from "./icons";
+import { constructStatusesString } from "./statuses";
 import { formatSp } from "./util";
 import TooltipTemplate from "../components/tooltips/TooltipTemplate";
 
@@ -13,11 +14,6 @@ function IdleSimTooltipContent({ idleSim, type, id }) {
         const agent = idleSim.state.agents[Number(id)];
         const effectiveStats = getAgentEffectiveStats(idleSim.data, idleSim.state, agent, false);
         const effectList = getAgentGearEffectList(idleSim.data, agent);
-        const statuses = agent.statuses.map((x, i) => {
-            const st = idleSim.data.statuses[x.id];
-            if (!st) return null;
-            return `${st.name}${x.value ? ` (${x.value})` : ""}${x.until ? ` (${x.until - idleSim.state.game_tick + 1} turns)` : ""}`
-        }).filter(Boolean);
 
         return <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "0.2rem", padding: "0.5rem", maxWidth: "400px" }}>
             {agent.name}
@@ -29,10 +25,11 @@ function IdleSimTooltipContent({ idleSim, type, id }) {
             </div>
             <StatTable data={effectiveStats} />
             {effectList.map((x, i) => <span key={i} style={{ alignSelf: "start" }}>{x}</span>)}
-            {statuses.length > 0 && <>
-                <span>Statuses:</span>
-                {statuses.join(", ")}
-            </>}
+            {agent.statuses.length > 0 && (() => {
+                const str = constructStatusesString(idleSim.data, agent.statuses);
+                if (str.length > 0) return <span>Statuses: {str}</span>
+                return null;
+            })()}
         </div>
     }
 
@@ -52,7 +49,7 @@ function IdleSimTooltipContent({ idleSim, type, id }) {
             <span>{data.desc}</span>
             {(data.statuses ?? []).map(st => {
                 const status = idleSim.data.statuses[st];
-                return <span key={st} style={{ fontSize: "0.7rem" }}>{status.name}: {status.desc}</span>
+                return <span key={st} style={{ fontSize: "0.7rem", textAlign: "center" }}>{status.name}: {status.desc}</span>
             })}
         </div>
     }
