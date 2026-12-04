@@ -2,15 +2,10 @@
 
 import { useMemo, useState } from "react";
 
-import styles from "./Pack.module.css";
 import { useData } from "../components/DataProvider";
-import EgoIcon from "../components/icons/EgoIcon";
 import IdentityIcon from "../components/icons/IdentityIcon";
 import KeywordIcon from "../components/icons/KeywordIcon";
-import { HorizontalDivider } from "../components/objects/Dividers";
 import NumberInput from "../components/objects/NumberInput";
-import { LoadingContentPageTemplate } from "../components/pageTemplates/ContentPageTemplate";
-import PageHeader from "../components/pageTemplates/PageHeader";
 import { FactionDropdownSelector } from "../components/selectors/FactionSelectors";
 import IconsSelector from "../components/selectors/IconsSelector";
 import ProcessedText from "../components/texts/ProcessedText";
@@ -19,7 +14,7 @@ import { ColoredResistance } from "../lib/colors";
 import { affinities } from "../lib/constants";
 import { buildSearchStrings, checkFilterMatch, filterByFilters } from "../lib/filter";
 
-function IdentityTab({ schemaData }) {
+export default function IdentityTab({ schemaData }) {
     const [identities, identitiesLoading] = useData("identities");
     const [altNames, altNamesLoading] = useData("alt_names");
     const [searchString, setSearchString] = useState("");
@@ -190,78 +185,4 @@ function IdentityTab({ schemaData }) {
             </div>)}
         </div>
     </>
-}
-
-function PacksTab({ schemaData }) {
-    const [searchString, setSearchString] = useState("");
-    const [selectedPackId, setSelectedPackId] = useState(null);
-    const selectedPack = schemaData.packs[selectedPackId];
-
-    const packsFiltered = useMemo(() => {
-        if (searchString.length > 0)
-            return Object.entries(schemaData.packs)
-                .filter(([, pack]) => checkFilterMatch(searchString, pack.label))
-                .map(([id, pack]) => ({ id, ...pack }));
-
-        return Object.entries(schemaData.packs).map(([id, pack]) => ({ id, ...pack }));
-    }, [schemaData, searchString]);
-
-    return <>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(2, auto)", alignItems: "center", justifyContent: "center", gap: "0.5rem" }}>
-            <span style={{ textAlign: 'end' }}>Search:</span>
-            <input value={searchString} onChange={e => setSearchString(e.target.value)} placeholder="Pack Name" />
-        </div>
-
-        <span className="sub-text">
-            Packs may sometimes generate identities and E.G.O that do not belong to them.
-        </span>
-
-        {selectedPackId &&
-            <div className="panel-container" style={{ alignItems: "center", gap: "0.5rem", maxWidth: "1600px" }}>
-                <span style={{ fontSize: "1.2rem", fontWeight: "bold" }}>{selectedPack.label}</span>
-                <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center" }}>
-                    {(selectedPack.ids ?? []).map(id => <div key={id} style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
-                        <IdentityIcon key={id} id={id} displayName={true} size={92} />
-                        <span>Cost: {schemaData.ids[id].cost}</span>
-                    </div>)}
-                </div>
-                <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center" }}>
-                    {(selectedPack.egos ?? []).map(id => <EgoIcon key={id} id={id} displayName={true} type="awaken" size={92} />)}
-                </div>
-            </div>
-        }
-
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", justifyItems: "center", gap: "0.5rem", width: "100%" }}>
-            {packsFiltered.map(pack => <div key={pack.id} className={styles.pack} onClick={() => setSelectedPackId(pack.id)}>
-                <span style={{ fontSize: "1.2rem", fontWeight: "bold" }}>{pack.label}</span>
-            </div>)}
-        </div>
-    </>
-}
-
-export default function SchemaDataPage() {
-    const [schemaData, schemaDataLoading] = useData("schema");
-    const [tab, setTab] = useState("ids");
-
-    if (schemaDataLoading) return <LoadingContentPageTemplate />;
-
-    return <div style={{ display: "flex", flexDirection: "column", width: "100%", gap: "1rem", alignItems: "center" }}>
-        <PageHeader
-            title={"Schema Data"}
-            mainDesc={"Browse information on identities and packs in Schemacraft."}
-            subDesc={<>
-                Browse costs, keywords, and tags for identities and what identities appear in packs.
-            </>}
-        >
-            <div style={{ display: "flex", marginTop: "0.5rem", marginBottom: "1rem", gap: "1rem", justifyContent: "center" }}>
-                <div className={`tab-header ${tab === "ids" ? "active" : ""}`} onClick={() => setTab("ids")}>Identities</div>
-                <div className={`tab-header ${tab === "packs" ? "active" : ""}`} onClick={() => setTab("packs")}>Packs</div>
-            </div>
-        </PageHeader>
-
-        <HorizontalDivider />
-
-        {tab === "ids" && <IdentityTab schemaData={schemaData} />}
-        {tab === "packs" && <PacksTab schemaData={schemaData} />}
-    </div>;
 }

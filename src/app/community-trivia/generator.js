@@ -28,7 +28,7 @@ export function useTriviaGenerator(settings) {
 
     const generateProblem = useCallback(async () => {
         if (!problemsRef.current || problemsRef.current.length === 0) {
-            const newProblems = (await getTriviaQuestions(settings.curated ? "curated" : "community", settings.rounds)).map(x => remapQuestion(x));
+            const newProblems = (await getTriviaQuestions(settings.curated ? "curated" : "community", settings.categories, settings.rounds)).map(x => remapQuestion(x));
             const problem = newProblems[0];
             setProblems(newProblems.slice(1));
             problemsRef.current = newProblems.slice(1);

@@ -52,7 +52,7 @@ function Guesser({ settings, guesser }) {
         return <RevealScreen settings={settings} guesser={guesser} next={guesser.next} />
 
     if (guesser.phase === "finished")
-        return <FinishedScreen settings={settings} guesser={guesser} onPlayAgain={() => initializedRef.current = false}/>
+        return <FinishedScreen settings={settings} guesser={guesser} onPlayAgain={() => initializedRef.current = false} />
 }
 
 export default function CommunityTriviaPage() {
@@ -62,7 +62,7 @@ export default function CommunityTriviaPage() {
     useEffect(() => {
         const loadSettings = async () => {
             const saved = await getLocalStore("guessers").get(GUESSER_ID);
-            if (saved) setSettings(saved);
+            if (saved) setSettings({ ...defaultSettings, ...saved });
             else setSettings(defaultSettings);
         }
 

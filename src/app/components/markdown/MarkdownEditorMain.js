@@ -291,11 +291,12 @@ export default function MarkdownEditorMain({
     mini = false,
     onSubmit,
     autoFocus,
-    allowImages = true
+    allowImages = true,
+    mentionablesRef
 }) {
     const editorRef = useRef(null);
     const viewRef = useRef();
-    const dataFacetExtension = useAutocompleteDataFacetExtension(viewRef);
+    const dataFacetExtension = useAutocompleteDataFacetExtension(viewRef, mentionablesRef);
 
     useImperativeHandle(ref, () => ({
         appendToEditor(text) {

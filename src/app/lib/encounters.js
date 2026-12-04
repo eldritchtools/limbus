@@ -3,7 +3,8 @@ export const encounterCategoryLabels = {
     "reflectrial": "Reflectrial",
     "story": "Story",
     "luxcavation": "Luxcavation",
-    "rr": "Refraction Railway"
+    "rr": "Refraction Railway",
+    "schema": "Schemacraft"
 };
 
 export function encounterToOption(id, name) {

@@ -6,6 +6,7 @@ CREATE TABLE public.trivia_questions (
     answer_type text NOT NULL DEFAULT 'short_answer' CHECK (answer_type IN ('short_answer', 'multiple_choice')),
     other_answers text[] NOT NULL DEFAULT '{}',
     explanation text,
+    categories text[] NOT NULL DEFAULT '{}',
     status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'accepted', 'rejected')),
     created_at timestamptz NOT NULL DEFAULT now(),
     updated_at timestamptz NOT NULL DEFAULT now(),
@@ -15,6 +16,7 @@ CREATE TABLE public.trivia_questions (
 
 CREATE INDEX trivia_questions_status_idx ON public.trivia_questions (status);
 CREATE INDEX trivia_questions_user_id_idx ON public.trivia_questions (user_id);
+CREATE INDEX trivia_questions_categories_idx ON public.trivia_questions USING GIN (categories);
 
 ALTER TABLE public.trivia_questions
 ADD COLUMN search_vector tsvector
@@ -95,12 +97,13 @@ CREATE POLICY "Read available trivia questions"
     TO anon, authenticated
     USING (status IN ('pending', 'accepted'));
 
-CREATE OR REPLACE FUNCTION public.submit_trivia_question(
+CREATE OR REPLACE FUNCTION public.submit_trivia_question_v2(
     p_question text,
     p_answer text,
     p_answer_type text,
     p_other_answers text[] DEFAULT '{}',
-    p_explanation text DEFAULT NULL
+    p_explanation text DEFAULT NULL,
+    p_categories text[] DEFAULT '{}'
 )
 RETURNS bigint
 LANGUAGE plpgsql
@@ -121,6 +124,7 @@ BEGIN
         answer_type,
         other_answers,
         explanation,
+        categories,
         status
     )
     VALUES (
@@ -130,6 +134,7 @@ BEGIN
         p_answer_type,
         COALESCE(p_other_answers, '{}'),
         NULLIF(trim(p_explanation), ''),
+        COALESCE(p_categories, '{}'),
         'pending'
     )
     RETURNING id INTO v_question_id;
@@ -138,8 +143,8 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.submit_trivia_question(text, text, text, text[], text) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.submit_trivia_question(text, text, text, text[], text) TO authenticated;
+REVOKE ALL ON FUNCTION public.submit_trivia_question_v2(text, text, text, text[], text, text[]) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.submit_trivia_question_v2(text, text, text, text[], text, text[]) TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.submit_trivia_report(
     p_question_id bigint,
@@ -197,8 +202,9 @@ $$;
 REVOKE ALL ON FUNCTION public.submit_trivia_report(bigint, text, text) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.submit_trivia_report(bigint, text, text) TO anon, authenticated;
 
-CREATE OR REPLACE FUNCTION public.get_random_trivia_questions(
+CREATE OR REPLACE FUNCTION public.get_random_trivia_questions_v2(
     p_mode text DEFAULT 'curated',
+    p_categories text[] DEFAULT NULL,
     p_limit integer DEFAULT 10
 )
 RETURNS TABLE (
@@ -234,16 +240,76 @@ BEGIN
         u.username
     FROM public.trivia_questions AS q
     LEFT JOIN public.users AS u ON u.id = q.user_id
-    WHERE q.status = 'accepted' OR (p_mode = 'community' AND q.status = 'pending')
+    WHERE (q.status = 'accepted' OR (p_mode = 'community' AND q.status = 'pending'))
+        AND (p_categories IS NULL OR q.categories && p_categories)
     ORDER BY random()
     LIMIT GREATEST(1, LEAST(COALESCE(p_limit, 20), 100));
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.get_random_trivia_questions(text, integer) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.get_random_trivia_questions(text, integer) TO anon, authenticated;
+REVOKE ALL ON FUNCTION public.get_random_trivia_questions_v2(text, text[], integer) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.get_random_trivia_questions_v2(text, text[], integer) TO anon, authenticated;
 
-CREATE OR REPLACE FUNCTION public.get_pending_trivia_questions(
+CREATE OR REPLACE FUNCTION public.search_trivia_questions_admin(
+    p_query text default null,
+    p_limit integer default 10,
+    p_offset integer default 0
+)
+RETURNS TABLE (
+    id bigint,
+    user_id uuid,
+    question text,
+    answer text,
+    answer_type text,
+    other_answers text[],
+    explanation text,
+    categories text[],
+    status text,
+    created_at timestamptz,
+    updated_at timestamptz,
+    username text,
+    rank real
+)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM public.users u
+        WHERE u.id = auth.uid() AND u.is_admin IS TRUE
+    ) THEN
+        RAISE EXCEPTION 'Admin access required'
+            USING ERRCODE = '42501';
+    END IF;
+
+    RETURN QUERY
+    SELECT
+        q.id,
+        q.user_id,
+        q.question,
+        q.answer,
+        q.answer_type,
+        q.other_answers,
+        q.explanation,
+        q.categories,
+        q.status,
+        q.created_at,
+        q.updated_at,
+        u.username,
+        ts_rank(q.search_vector, websearch_to_tsquery('english', p_query)) AS rank
+    FROM public.trivia_questions q
+    LEFT JOIN public.users u ON u.id = q.user_id
+    WHERE (nullif(trim(p_query), '') IS NULL OR q.search_vector @@ websearch_to_tsquery('english', p_query))
+    ORDER BY rank DESC, q.id DESC
+    LIMIT p_limit OFFSET p_offset;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.search_trivia_questions_admin(text, integer, integer) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.search_trivia_questions_admin(text, integer, integer) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.get_pending_trivia_questions_v2(
     p_limit integer default 10
 )
 RETURNS TABLE (
@@ -254,6 +320,7 @@ RETURNS TABLE (
     answer_type text,
     other_answers text[],
     explanation text,
+    categories text[],
     status text,
     created_at timestamptz,
     updated_at timestamptz,
@@ -281,6 +348,7 @@ BEGIN
         q.answer_type,
         q.other_answers,
         q.explanation,
+        q.categories,
         q.status,
         q.created_at,
         q.updated_at,
@@ -293,8 +361,8 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.get_pending_trivia_questions() FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.get_pending_trivia_questions() TO authenticated;
+REVOKE ALL ON FUNCTION public.get_pending_trivia_questions_v2(integer) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.get_pending_trivia_questions_v2(integer) TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.moderate_trivia_question(
     p_question_id bigint,
@@ -335,7 +403,7 @@ $$;
 REVOKE ALL ON FUNCTION public.moderate_trivia_question(bigint, text) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.moderate_trivia_question(bigint, text) TO authenticated;
 
-CREATE OR REPLACE FUNCTION public.get_trivia_reports(
+CREATE OR REPLACE FUNCTION public.get_trivia_reports_v2(
     p_limit integer default 10
 )
 RETURNS TABLE (
@@ -351,7 +419,9 @@ RETURNS TABLE (
     answer text,
     answer_type text,
     other_answers text[],
-    question_status text
+    question_status text,
+    explanation text,
+    categories text[]
 )
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -380,7 +450,9 @@ BEGIN
         q.answer,
         q.answer_type,
         q.other_answers,
-        q.status
+        q.status,
+        q.explanation,
+        q.categories
     FROM public.trivia_reports r
     JOIN public.trivia_questions q ON q.id = r.question_id
     LEFT JOIN public.users reporter ON reporter.id = r.reporter_id
@@ -391,8 +463,8 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.get_trivia_reports() FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.get_trivia_reports() TO authenticated;
+REVOKE ALL ON FUNCTION public.get_trivia_reports_v2(integer) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.get_trivia_reports_v2(integer) TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.resolve_trivia_report(
     p_report_id bigint
@@ -425,13 +497,14 @@ $$;
 REVOKE ALL ON FUNCTION public.resolve_trivia_report(bigint) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.resolve_trivia_report(bigint) TO authenticated;
 
-CREATE OR REPLACE FUNCTION public.update_trivia_question_v2(
+CREATE OR REPLACE FUNCTION public.update_trivia_question_v3(
     p_question_id bigint,
     p_question text,
     p_answer text,
     p_answer_type text,
     p_other_answers text[] DEFAULT '{}',
-    p_explanation text DEFAULT NULL
+    p_explanation text DEFAULT NULL,
+    p_categories text[] DEFAULT '{}'
 )
 RETURNS void
 LANGUAGE plpgsql
@@ -472,32 +545,33 @@ BEGIN
         answer_type = p_answer_type,
         other_answers = COALESCE(p_other_answers, '{}'),
         explanation = NULLIF(trim(p_explanation), ''),
+        categories = COALESCE(p_categories, '{}'),
         updated_at = now()
     WHERE id = p_question_id;
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.update_trivia_question_v2(bigint, text, text, text, text[], text) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.update_trivia_question_v2(bigint, text, text, text, text[], text) TO authenticated;
+REVOKE ALL ON FUNCTION public.update_trivia_question_v3(bigint, text, text, text, text[], text, text[]) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.update_trivia_question_v3(bigint, text, text, text, text[], text, text[]) TO authenticated;
 
-CREATE OR REPLACE FUNCTION public.get_trivia_question_counts()
-RETURNS TABLE (
-    curated_count bigint,
-    community_count bigint
+CREATE OR REPLACE FUNCTION public.get_trivia_question_counts_v2(
+    p_mode text DEFAULT 'curated',
+    p_categories text[] DEFAULT NULL
 )
+RETURNS bigint
 LANGUAGE sql
 STABLE
 SECURITY INVOKER
 SET search_path = ''
 AS $$
-    SELECT
-        count(*) FILTER (WHERE status = 'accepted'),
-        count(*) FILTER (WHERE status IN ('accepted', 'pending'))
-    FROM public.trivia_questions;
+    SELECT count(*)
+    FROM public.trivia_questions q
+    WHERE (q.status = 'accepted' OR (p_mode = 'community' AND q.status = 'pending'))
+        AND (p_categories IS NULL OR q.categories && p_categories);
 $$;
 
-REVOKE ALL ON FUNCTION public.get_trivia_question_counts() FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.get_trivia_question_counts() TO anon, authenticated;
+REVOKE ALL ON FUNCTION public.get_trivia_question_counts_v2(text, text[]) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.get_trivia_question_counts_v2(text, text[]) TO anon, authenticated;
 
 CREATE OR REPLACE FUNCTION public.get_my_pending_trivia_questions()
 RETURNS SETOF public.trivia_questions

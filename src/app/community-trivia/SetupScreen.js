@@ -1,27 +1,40 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import Question from "./Question";
-import { defaultQuestion, remapQuestion, TRIVIA_REPORT_REASONS } from "./util";
+import { defaultQuestion, remapQuestion, TRIVIA_CATEGORIES, TRIVIA_REPORT_REASONS } from "./util";
 import NumberInput from "../components/objects/NumberInput";
 import PageHeader from "../components/pageTemplates/PageHeader";
+import { getGeneralTooltipProps } from "../components/tooltips/GeneralTooltip";
 import { useAuth } from "../database/authProvider";
-import { deleteTriviaQuestion, getMyPendingTriviaQuestions, getPendingTriviaQuestions, getTriviaQuestionCounts, getTriviaReports, moderateTriviaQuestion, resolveTriviaReport, searchTriviaQuestions, submitTriviaQuestion, updateTriviaQuestion } from "../database/trivia";
+import { deleteTriviaQuestion, getMyPendingTriviaQuestions, getPendingTriviaQuestions, getTriviaQuestionCounts, getTriviaReports, moderateTriviaQuestion, resolveTriviaReport, searchTriviaQuestions, searchTriviaQuestionsAdmin, submitTriviaQuestion, updateTriviaQuestion } from "../database/trivia";
 
 function GameTab({ settings, setSettings, onStart, onReset }) {
-    const [counts, setCounts] = useState(null);
+    const [counts, setCounts] = useState({});
 
     const handleSetSettings = (key, value) => {
         setSettings(p => ({ ...p, [key]: value }))
     }
 
+    const [cats, key] = useMemo(() => {
+        const cats = [...new Set(settings.categories)].sort();
+        const key = `${settings.mode}-${cats.join(",")}`;
+        return [cats, key];
+    }, [settings]);
+
     useEffect(() => {
-        if (counts) return;
-        const fetch = async () => setCounts((await getTriviaQuestionCounts())[0]);
-        fetch();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+        if (key in counts) return;
+
+        const timeout = setTimeout(async () => {
+            if (key in counts) return;
+
+            const count = await getTriviaQuestionCounts(settings.mode, cats);
+            setCounts(p => ({ ...p, [key]: count }));
+        }, 400);
+
+        return () => clearTimeout(timeout);
+    }, [cats, key, settings.mode, counts]);
 
     return <>
         <PageHeader
@@ -59,21 +72,54 @@ function GameTab({ settings, setSettings, onStart, onReset }) {
                 </span>
             </div>
 
-            <div style={{ display: "flex", flexDirection: "column" }}>
-                <div style={{ display: "flex", flexDirection: "column", alignItems: "start", gap: "0.5rem" }}>
-                    <label>
-                        <input type="radio" name="curated" value={true} checked={settings.curated}
-                            onChange={() => handleSetSettings("curated", true)}
-                        />
-                        Reviewed{counts && ` (${counts.curated_count} questions)`}
-                    </label>
-                    <label>
-                        <input type="radio" name="curated" value={false} checked={!settings.curated}
-                            onChange={() => handleSetSettings("curated", false)}
-                        />
-                        Community{counts && ` (${counts.community_count} questions)`}
-                    </label>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                <label style={{ display: "flex", alignItems: "center" }}>
+                    <input type="radio" name="curated" value={true} checked={settings.curated}
+                        onChange={() => handleSetSettings("curated", true)}
+                    />
+                    Reviewed
+                </label>
+                <label style={{ display: "flex", alignItems: "center" }}>
+                    <input type="radio" name="curated" value={false} checked={!settings.curated}
+                        onChange={() => handleSetSettings("curated", false)}
+                    />
+                    Community
+                </label>
+            </div>
+
+            <div style={{ display: "flex", justifyContent: "end" }}>
+                <span style={{ fontSize: "1.1rem", textAlign: "end" }}>
+                    Categories:
+                </span>
+            </div>
+
+            <div style={{ display: "flex" }}>
+                <div style={{ display: "grid", gridTemplateColumns: "auto auto", gap: "0.2rem" }}>
+                    {Object.entries(TRIVIA_CATEGORIES).map(([id, cat]) =>
+                        <label key={id} style={{ display: "flex", alignItems: "center" }}>
+                            <input type="checkbox" name={id} checked={(settings.categories ?? []).includes(id)}
+                                onChange={e => {
+                                    if (e.target.checked) handleSetSettings("categories", [...settings.categories, id])
+                                    else handleSetSettings("categories", settings.categories.filter(x => x !== id))
+                                }}
+                            />
+                            {cat.tooltip ?
+                                <span className="hover-text" {...getGeneralTooltipProps(cat.tooltip)}>{cat.label}</span> :
+                                <span>{cat.label}</span>
+                            }
+                        </label>
+                    )}
                 </div>
+            </div>
+
+            <div style={{ display: "flex", justifyContent: "end" }}>
+                <span style={{ fontSize: "1.1rem", textAlign: "end" }}>
+                    Available Questions:
+                </span>
+            </div>
+
+            <div>
+                {counts[key] ? <span>{counts[key]} Questions</span> : <span>Loading...</span>}
             </div>
         </div>
 
@@ -82,6 +128,10 @@ function GameTab({ settings, setSettings, onStart, onReset }) {
             <button onClick={onStart} style={{ background: "#1e7e34" }}>
                 Begin!
             </button>
+        </div>
+
+        <div style={{ textAlign: "center" }}>
+            Dec 4, 2026 Notice: I apologize to all the users who submitted questions to the trivia quiz and to all the players affected. There was an issue that caused explanations for some questions to be lost when I resolved reports linked to them. The issue has been fixed, so future report handling should not cause more explanations to disappear, but the ones lost before will remain lost. I have tried filling in explanations to some of the questions that lost them, but this is not something I can recover for every affected question. I&apos;m really sorry for the trouble.
         </div>
     </>
 }
@@ -237,6 +287,8 @@ function ReviewTab() {
 function ModerateTab() {
     const [questions, setQuestions] = useState(null);
     const [selected, setSelected] = useState(null);
+    const [search, setSearch] = useState("");
+    const [offset, setOffset] = useState(0);
 
     useEffect(() => {
         const fetch = async () => setQuestions((await getPendingTriviaQuestions()).map(x => remapQuestion(x)));
@@ -279,8 +331,20 @@ function ModerateTab() {
         setQuestions(p => p.map(x => x.id === selected ? fn(x) : x));
     }
 
+    const fetchQuestions = async () => {
+        setQuestions((await searchTriviaQuestionsAdmin(search, 20, offset)).map(x => remapQuestion(x)));
+    }
+
     return <>
-        <select value={selected} onChange={e => { setMessage(""); setSelected(Number(e.target.value)) }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "0.2rem" }}>
+            Search:
+            <input value={search} onChange={e => setSearch(e.target.value)} />
+            Offset:
+            <NumberInput value={offset} onChange={x => setOffset(x)} style={{ textAlign: "center", width: "3ch" }} />
+            <button onClick={fetchQuestions}>Search</button>
+        </div>
+
+        <select value={selected} onChange={e => { setMessage(""); setSelected(Number(e.target.value)) }} style={{ maxWidth: "1280px" }}>
             <option value={-1}></option>
             {questions?.map(x => <option key={x.id} value={x.id}>
                 ({x.id}) {x.question}
@@ -375,7 +439,7 @@ function ReportsTab() {
     }
 
     return <>
-        <select value={selected} onChange={e => { setMessage(""); setSelected(Number(e.target.value)) }}>
+        <select value={selected} onChange={e => { setMessage(""); setSelected(Number(e.target.value)) }} style={{ maxWidth: "1280px" }}>
             <option value={-1}></option>
             {reports?.map(x => <option key={x.reportId} value={x.reportId}>
                 ({x.id}) {x.question}
@@ -384,7 +448,7 @@ function ReportsTab() {
 
         {report && <>
             <span>Status: {report.status}</span>
-            <span>Submitted by: {report.username}</span>
+            <span>Submitted by: {report.author}</span>
             <Question question={report} setQuestion={handleSetReport} editable={true} />
 
             <span>Report: {TRIVIA_REPORT_REASONS[report.reason]}</span>

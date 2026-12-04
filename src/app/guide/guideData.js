@@ -188,8 +188,8 @@ export const guideData = [
                 ],
             },
             {
-                title: "Schema Data",
-                description: "Browse data relevant to Limbus Company Schemacraft like costs and packs.",
+                title: "Schema Tools",
+                description: "Browse data or use tools relevant to Schemacraft.",
                 details: [
                     "Browse the costs of the different identities in Schemacraft or what identities and E.G.O are inside certain packs."
                 ],

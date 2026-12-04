@@ -1,8 +1,8 @@
 import JsonLd, { getWebPageSchema } from "../lib/jsonLd";
 
-const name = "Schema Data";
-const desc = "Browse data relevant to Limbus Company Schemacraft like costs and packs.";
-const path = "/schema-data";
+const name = "Schema Tools";
+const desc = "Browse data or use tools relevant to Limbus Company Schemacraft.";
+const path = "/schema-tools";
 
 export const metadata = {
     title: name,
