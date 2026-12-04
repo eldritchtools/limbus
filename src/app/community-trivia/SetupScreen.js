@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import Question from "./Question";
 import { defaultQuestion, remapQuestion, TRIVIA_CATEGORIES, TRIVIA_REPORT_REASONS } from "./util";
