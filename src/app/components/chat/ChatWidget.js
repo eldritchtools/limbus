@@ -23,34 +23,37 @@ export const CHAT_WIDGET_VIEWS = {
     SETTINGS: "settings"
 }
 
-function appendEntry(type, entries, newEntry, nextEntryIdRef) {
+function appendEntry(type, room, newEntry, nextEntryIdRef) {
     if (type === "message") {
-        const lastMessage = entries.findLast(x => x.type === "message");
+        const lastMessage = room.entries.findLast(x => x.type === "message");
         if (!lastMessage || lastMessage.participantId !== newEntry.participant_id) {
-            entries.push({
+            room.entries.push({
                 type: "author",
                 id: `author:${newEntry.id}`,
                 displayName: newEntry.display_name,
                 timestamp: newEntry.sent_at,
                 isDeveloper: newEntry.is_developer,
                 participantId: newEntry.participant_id.split(":")[0].slice(-4)
-            })
+            });
+
+            room.usernames.add(newEntry.display_name);
         }
 
-        entries.push({
+        room.entries.push({
             type: "message",
             id: newEntry.id,
+            displayName: newEntry.display_name,
             text: newEntry.text,
             timestamp: newEntry.sent_at,
             participantId: newEntry.participant_id
-        })
+        });
     }
 
     if (type === "system") {
-        entries.push({
+        room.entries.push({
             type: "system",
             text: newEntry
-        })
+        });
     }
 }
 
@@ -151,6 +154,7 @@ export default function ChatWidget({ username }) {
     const expandedRef = useRef(expanded);
     const activeRoomIdRef = useRef(activeRoomId);
     const nextEntryIdRef = useRef(1);
+    const usernamesRef = useRef([]);
 
     useEffect(() => {
         viewRef.current = view;
@@ -171,10 +175,16 @@ export default function ChatWidget({ username }) {
             status: "disconnected",
             unread: 0,
             subscriberId: null,
+            displayName: null,
             entries: [],
-            userCount: 0
+            userCount: 0,
+            usernames: new Set()
         }
     });
+
+    useEffect(() => {
+        usernamesRef.current = [...(rooms[activeRoomId]?.usernames ?? [])]
+    }, [activeRoomId, rooms])
 
     function updateRoom(roomId, updater) {
         setRooms(previous => {
@@ -183,10 +193,12 @@ export default function ChatWidget({ username }) {
                     id: roomId,
                     name: "",
                     subscriberId: null,
+                    displayName: null,
                     status: "disconnected",
                     unread: 0,
                     entries: [],
-                    userCount: 0
+                    userCount: 0,
+                    usernames: new Set()
                 })
             };
 
@@ -275,11 +287,12 @@ export default function ChatWidget({ username }) {
                     history: payload => {
                         updateRoom(roomId, room => {
                             room.entries = [];
+                            room.usernames = new Set();
                             if (roomId === GLOBAL_CHAT_ID)
-                                appendEntry("system", room.entries,
+                                appendEntry("system", room,
                                     "End of history. Chat history contains the 50 most recent messages and is cleared when the server restarts for maintenance or updates."
                                 );
-                            payload.history.forEach(x => appendEntry("message", room.entries, x));
+                            payload.history.forEach(x => appendEntry("message", room, x));
                             room.userCount = payload.user_count;
                         });
                     },
@@ -287,7 +300,7 @@ export default function ChatWidget({ username }) {
                     message: message => {
                         updateRoom(roomId, room => {
                             room.entries = [...room.entries];
-                            appendEntry("message", room.entries, message);
+                            appendEntry("message", room, message);
 
                             if (!expandedRef.current || activeRoomIdRef.current !== roomId || viewRef.current !== "chat")
                                 room.unread++;
@@ -306,7 +319,8 @@ export default function ChatWidget({ username }) {
                     system: message => {
                         updateRoom(roomId, room => {
                             room.entries = [...room.entries];
-                            appendEntry("system", room.entries, message, nextEntryIdRef);
+                            room.usernames = new Set(room.usernames);
+                            appendEntry("system", room, message, nextEntryIdRef);
                         });
                     },
 
@@ -314,6 +328,7 @@ export default function ChatWidget({ username }) {
                         triggerChatJoinGAEvent(extractRoomPrefix(roomId));
                         updateRoom(roomId, room => {
                             room.status = "connected";
+                            room.displayName = displayName;
                         });
                         setUnavailable(false);
                     },
@@ -466,10 +481,12 @@ export default function ChatWidget({ username }) {
             activeRoom.status === "connected" ?
                 <>
                     <ChatEntries
+                        displayName={rooms[activeRoomId].displayName}
                         entries={rooms[activeRoomId].entries}
                         presenceNotifications={presenceNotifs}
                     />
                     <ChatInput
+                        usernamesRef={usernamesRef}
                         disabled={activeRoom.status !== "connected"}
                         sendMessage={async text => {
                             await chat.sendMessage(activeRoomIdRef.current, text)

@@ -20,7 +20,8 @@ CREATE TYPE encounter_category_enum AS ENUM (
   'story',
   'md',
   'reflectrial',
-  'luxcavation'
+  'luxcavation',
+  'schema'
 );
 
 CREATE TABLE encounters (

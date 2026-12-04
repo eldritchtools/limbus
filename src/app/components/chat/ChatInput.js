@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import styles from "./ChatWidget.module.css";
 import MarkdownEditorWrapper from "../markdown/MarkdownEditorWrapper";
 
-export default function ChatInput({ disabled, sendMessage, editorViewRef }) {
+export default function ChatInput({ usernamesRef, disabled, sendMessage, editorViewRef }) {
     const [text, setText] = useState("");
     const textRef = useRef();
 
@@ -33,6 +33,7 @@ export default function ChatInput({ disabled, sendMessage, editorViewRef }) {
             autoFocus={true}
             mini={true} short={true}
             allowImages={false}
+            mentionablesRef={usernamesRef}
         />
     </div>
 }

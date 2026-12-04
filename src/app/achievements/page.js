@@ -4,7 +4,6 @@ import { useBreakpoint } from "@eldritchtools/shared-components";
 import { useEffect, useMemo, useRef, useState } from "react";
 import ReactTimeAgo from "react-time-ago";
 
-import styles from "./achievements.module.css";
 import { constructAchievementsData, getDefaultMigration, handleMigration } from "./migration";
 import AchievementTips from "./Tips";
 import { useData } from "../components/DataProvider";
@@ -17,6 +16,7 @@ import { localStores } from "../database/localDB";
 import { uiColors } from "../lib/colors";
 import { triggerToolUsedGAEvent } from "../lib/gaEvents";
 import useLocalState from "../lib/useLocalState";
+import styles from "../styles/achievements.module.css";
 
 function Achievement({ achievement, tracking, setAchievementTracking, isSmall }) {
     const [isOpen, setIsOpen] = useState(false);

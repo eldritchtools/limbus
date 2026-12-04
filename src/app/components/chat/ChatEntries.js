@@ -11,12 +11,18 @@ function formatTime(date) {
     }).format(new Date(date));
 }
 
-function ChatEntry({ entry }) {
-    if (entry.type === "message")
-        return <div className={styles.messageEntry}>
+function ChatEntry({ displayName, entry }) {
+    if (entry.type === "message") {
+        const isMention = displayName && entry.text.includes(`@${displayName}`);
+        const style = isMention ? {
+            background: "var(--bg-input)",
+            border: "1px var(--secondary-border-color) solid"
+        } : {};
+        return <div className={styles.messageEntry} style={style}>
             <MarkdownRenderer content={entry.text} allowImages={false} />
             <span className={styles.messageTime}> {formatTime(entry.timestamp)} </span>
         </div>
+    }
 
     if (entry.type === "author")
         return <div className={styles.authorEntry}>
@@ -55,7 +61,7 @@ function NewMessagesDivider() {
     );
 }
 
-export default function ChatEntries({ entries, presenceNotifications }) {
+export default function ChatEntries({ displayName, entries, presenceNotifications }) {
     const { getCustomizationValue } = useSiteCustomization();
     const entriesRef = useRef(null);
     const [nearBottom, setNearBottom] = useState(true);
@@ -100,7 +106,7 @@ export default function ChatEntries({ entries, presenceNotifications }) {
             {entries.map((entry, index) =>
                 <React.Fragment key={entry.id}>
                     {newMessageIndex === index && <NewMessagesDivider />}
-                    <ChatEntry entry={entry} />
+                    <ChatEntry displayName={displayName} entry={entry} />
                 </React.Fragment>
             )}
         </div>

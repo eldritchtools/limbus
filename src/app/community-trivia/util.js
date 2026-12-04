@@ -1,9 +1,26 @@
 import { normalizeString } from "../lib/filter";
 
+export const TRIVIA_REPORT_REASONS = {
+    "incorrect_answer": "Incorrect Answer",
+    "ambiguous": "Ambiguous",
+    "inappropriate": "Inappropriate",
+    "duplicate": "Duplicate",
+    "outdated": "Outdated",
+    "other": "Other"
+};
+
+export const TRIVIA_CATEGORIES = {
+    lob: { label: "Lobotomy Corporation" },
+    lor: { label: "Library of Ruina" },
+    lim: { label: "Limbus Company" },
+    mix: { label: "Mixed", tooltip: "Requires knowledge across multiple games, other media (Leviathan, Distortion Detective), or PM in general." }
+}
+
 export const defaultSettings = {
     mode: "standard",
     rounds: 10,
-    curated: false
+    curated: true,
+    categories: [...Object.keys(TRIVIA_CATEGORIES)]
 };
 
 export const defaultQuestion = {
@@ -11,7 +28,8 @@ export const defaultQuestion = {
     question: "",
     answer: "",
     otherAnswers: [],
-    explanation: ""
+    explanation: "",
+    categories: []
 };
 
 export function remapQuestion(question) {
@@ -22,6 +40,7 @@ export function remapQuestion(question) {
         answer: question.answer,
         otherAnswers: question.other_answers,
         explanation: question.explanation,
+        categories: question.categories,
         status: question.status ?? question.question_status,
         username: question.username,
         reportId: question.report_id,
@@ -98,12 +117,3 @@ export function checkAnswer(answer, question) {
         return levenshteinDistance(submitted, answer) <= getMaxEditDistance(answer);
     });
 }
-
-export const TRIVIA_REPORT_REASONS = {
-    "incorrect_answer": "Incorrect Answer",
-    "ambiguous": "Ambiguous",
-    "inappropriate": "Inappropriate",
-    "duplicate": "Duplicate",
-    "outdated": "Outdated",
-    "other": "Other"
-};

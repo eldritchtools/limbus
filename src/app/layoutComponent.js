@@ -52,7 +52,7 @@ const paths = [
             { path: "/encounters", title: "Encounters" },
             { path: "/timers", title: "Timers and Roadmap" },
             { path: "/gms-explorer", title: "GMS Explorer" },
-            { path: "/schema-data", title: "Schema Data" },
+            { path: "/schema-tools", title: "Schema Tools" },
             { path: "/release-history", title: "Release History" }
         ]
     },

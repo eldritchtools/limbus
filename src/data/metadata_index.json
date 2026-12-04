@@ -271,6 +271,15 @@
       "line-2-bg": "Line 2: Möbius BokGak",
       "line-6": "Line 6: Maru no Uchi no Sanzu no kawa"
     },
+    "schema": {
+      "jun": "Kurokumo Clan Captain Jun",
+      "linamovible": "L'inamovible",
+      "mine": "Kurokumo Clan Patriarch",
+      "ricardo": "Ricardo and Little Brother Werner",
+      "rouge": "Le Rouge Brand Director",
+      "sweepers": "The City's Sweepers",
+      "watchdog": "Alleyway Watchdog and Four-legs"
+    },
     "story": {
       "1-11": "The Outcast Dungeon (1-11)",
       "10-4-a": "Grand Magasin Sisyphe Route A (10-4-A)",

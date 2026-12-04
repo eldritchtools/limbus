@@ -18,7 +18,7 @@ import { fuzzyScore } from "@/app/lib/scoring";
 
 const autocompleteDataFacet = Facet.define();
 
-function useAutocompleteDataFacetExtension(viewRef) {
+function useAutocompleteDataFacetExtension(viewRef, mentionablesRef) {
     const [requestedTypes, setRequestedTypes] = useState(new Set());
     const [identities, identitiesLoading] = useData("identities_mini", requestedTypes.has("identity"));
     const [egos, egosLoading] = useData("egos", requestedTypes.has("ego"));
@@ -168,15 +168,9 @@ function useAutocompleteDataFacetExtension(viewRef) {
         },
 
         get(type) {
-            const {
-                identities,
-                egos,
-                statuses,
-                gifts,
-                themePacks,
-                encounters,
-                icons
-            } = dataRef.current;
+            if (type === "__mention__") return mentionablesRef?.current;
+
+            const { identities, egos, statuses, gifts, themePacks, encounters, icons } = dataRef.current;
 
             switch (convertTokenAlias(type)) {
                 case "identity":
@@ -257,7 +251,7 @@ function useAutocompleteDataFacetExtension(viewRef) {
                 default: return {};
             }
         }
-    }), [setRequestedTypes]);
+    }), [setRequestedTypes, mentionablesRef]);
 
     const facetExtension = useMemo(
         // eslint-disable-next-line react-hooks/refs
@@ -268,9 +262,49 @@ function useAutocompleteDataFacetExtension(viewRef) {
     return facetExtension;
 }
 
+async function mentionCompletionSource(context) {
+    const word = context.matchBefore(/@([a-zA-Z]*)$/);
+    if (!word) return null;
+
+    const query = word.text.slice(1);
+    const from = word.from + 1;
+    const to = context.pos;
+
+    const dataProvider = context.state.facet(autocompleteDataFacet)[0];
+    const mentionables = dataProvider.get("__mention__");
+
+    if (!mentionables) return null;
+
+    return new Promise(resolve => {
+        const matches = mentionables
+            .map(m => ({ entry: m, score: fuzzyScore(query, m) }))
+            .filter(m => m.score > -Infinity)
+            .sort((a, b) => a.score === b.score ? a.entry.localeCompare(b.entry) : b.score - a.score);
+
+        const options = matches.map(m => {
+            const entry = m.entry;
+
+            return {
+                label: entry,
+                apply(view, completion, from, to) {
+                    view.dispatch({
+                        changes: { from, to, insert: `${entry} ` },
+                        selection: {
+                            anchor: from + entry.length + 1,
+                            head: from + entry.length + 1
+                        }
+                    });
+                }
+            };
+        })
+
+        resolve({ from, to, options, filter: false });
+    });
+}
+
 async function tokenCompletionSourceType(context) {
     const word = context.matchBefore(/\{([a-zA-Z]*)$/);
-    if (!word) return null;
+    if (!word) return mentionCompletionSource(context);
 
     const query = word.text.slice(1);
     const from = word.from + 1;
@@ -424,7 +458,7 @@ async function tokenCompletionSource(context) {
             dataProvider.load("status");
         }
 
-        if(type === "skill") {
+        if (type === "skill") {
             dataProvider.load("identity");
             dataProvider.load("ego");
         }
