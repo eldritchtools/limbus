@@ -140,7 +140,7 @@ function Announcement() {
             <div style={{ padding: "8px 16px", margin: "0 auto", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                 <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "8px", color: "var(--primary-text-color)" }}>
                     <span style={{ lineHeight: "1.3" }}>
-                        I added the <NoPrefetchLink className="text-link" href={"/schema-data"}>Schema Data</NoPrefetchLink> page in case anyone needs information on costs and packs.
+                        I added the <NoPrefetchLink className="text-link" href={"/schema-tools"}>Schema Tools</NoPrefetchLink> page in case anyone needs information on costs and packs.
                     </span>
                 </div>
 
