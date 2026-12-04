@@ -75,7 +75,7 @@ export default function IdentityTab({ schemaData }) {
                 <span style={{ textAlign: 'end' }}>Search:</span>
                 <input value={searchString} onChange={e => setSearchString(e.target.value)} placeholder="Identity Name" />
                 <div style={{ display: "flex", flexDirection: "column", alignItems: "end", textAlign: "end", gap: "0.2rem" }}>
-                    <div {...getGeneralTooltipProps("includeExclude")} className="hover-text">Filter Factions/Tags:</div>
+                    <div>Filter Factions/Tags:</div>
                     <div
                         className={`toggle-text ${factionTagsExcluding ? "red" : "green"}`}
                         onClick={() => setFactionTagsExcluding(p => !p)}
