@@ -1,3 +1,4 @@
+import { useBreakpoint } from "@eldritchtools/shared-components";
 import { PencilIcon } from "@heroicons/react/24/solid";
 import React, { useMemo, useState } from "react";
 
@@ -55,7 +56,7 @@ function DepartmentScreen({ idleSim, freeAgents, freeSubjects, handleAssignAgent
             </>
             }
         </div>
-        <div style={{ display: "flex", gap: "0.5rem" }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
             <div className={styles.tile} style={{ gap: "0.5rem" }}>
                 {subjects.map((subject, i) => subject ?
                     <React.Fragment key={i}>
@@ -218,7 +219,7 @@ function DepartmentScreen({ idleSim, freeAgents, freeSubjects, handleAssignAgent
                     value={department.cycle_length} setValue={x => idleSim.setCycleLength(idleSim.uiState.department, x)} />
             </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: `auto auto repeat(${agents.filter(Boolean).length}, 150px)`, gap: "0.2rem", overflowX: "auto", alignItems: "center", justifyItems: "center" }}>
+            <div style={{ display: "grid", gridTemplateColumns: `auto auto repeat(${agents.filter(Boolean).length}, 150px)`, gap: "0.2rem", overflowX: "auto", alignItems: "center", justifyItems: "center", maxWidth: "100%" }}>
                 <div />
                 <div />
                 {agents.map((agent, i) => agent && <div key={`name-${i}`} style={{ display: "flex", flexDirection: "column" }}>
@@ -247,9 +248,12 @@ function DepartmentScreen({ idleSim, freeAgents, freeSubjects, handleAssignAgent
 }
 
 function ListScreen({ idleSim, freeAgents, freeSubjects, handleAssignAgent, handleAssignSubject }) {
-    return <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, 600px)", gap: "0.5rem", maxWidth: "100%" }}>
+    const { isMobile } = useBreakpoint();
+    const width = isMobile ? 300 : 600;
+
+    return <div style={{ display: "grid", gridTemplateColumns: `repeat(auto-fit, ${width}px)`, gap: "0.5rem", maxWidth: "100%" }}>
         {idleSim.state.departments.map((department, i) => {
-            return <div key={i} className={styles.tile} style={{ gap: "0.2rem", width: "600px" }}>
+            return <div key={i} className={styles.tile} style={{ gap: "0.2rem", width: `${width}px` }}>
                 <span style={{ fontWeight: "bold", fontSize: "1.2rem" }}>{department.label}</span>
                 <div style={{ display: "flex", gap: "0.1rem" }}>
                     {department.subject_ids.map((subjectId, j) =>

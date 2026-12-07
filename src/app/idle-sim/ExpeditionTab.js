@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element */
+import { useBreakpoint } from "@eldritchtools/shared-components";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 
 import { uiColors } from "../lib/colors";
@@ -15,7 +16,6 @@ import { getIdleSimTooltipProps } from "./idleSimTooltip";
 import { AgentMenuSelector, GearMenuSelector } from "./selectors";
 import { formatSp, toCurrencyStr } from "./util";
 import KeywordIcon from "../components/icons/KeywordIcon";
-import { HorizontalDivider } from "../components/objects/Dividers";
 import { getGeneralTooltipProps } from "../components/tooltips/GeneralTooltip";
 
 const overlayTextStyle = { color: "#ddd", textShadow: "0 0 4px #000, 0 0 12px #000, 2px 2px 4px #000, -2px -2px 4px #000" };
@@ -125,7 +125,7 @@ function ExpeditionTileOngoing({ idleSim, expedition }) {
                 >
                     Confirm
                 </div>
-                
+
                 {expedition.event && <span className="sub-text">Event Available</span>}
             </div>
 
@@ -266,6 +266,7 @@ function ExpeditionTileEvent({ idleSim, event }) {
 }
 
 function ExpeditionPrepScreen({ idleSim, expeditionId, onBack }) {
+    const { isMobile } = useBreakpoint();
     const data = idleSim.data.expeditions[expeditionId];
     const [agents, setAgents] = useState(new Array(MAX_EXPEDITION_AGENTS).fill(null));
 
@@ -380,7 +381,7 @@ function ExpeditionPrepScreen({ idleSim, expeditionId, onBack }) {
                 Assign Agents ({chosenAgents.length} / {MAX_EXPEDITION_AGENTS})
             </span>
 
-            <div style={{ display: "grid", gridTemplateColumns: "100px 1fr", rowGap: "0.4rem", columnGap: "0.6rem", alignItems: "center" }}>
+            <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "100px 1fr", rowGap: "0.4rem", columnGap: "0.6rem", alignItems: "center" }}>
                 {agents.map((agentId, i) => {
                     const agent = idleSim.state.agents[agentId];
 
@@ -407,28 +408,56 @@ function ExpeditionPrepScreen({ idleSim, expeditionId, onBack }) {
                                     <span>HP: {Math.round(agent.hp)}/{agent.max_hp}</span>
                                     <span>SP: {formatSp(agent.sp)}</span>
                                 </div>
-                                <div style={{ display: "flex", gap: "2px" }}>
-                                    <GearMenuSelector
-                                        value={toOpt("weapons", agent.weapon)} setValue={x => handleSetGear("weapons", x, agent.weapon)}
-                                        type={"weapons"} options={equippable.weapons}
-                                        styleOverride={{ flex: 5 }}
-                                    />
-                                    <GearMenuSelector
-                                        value={toOpt("armor", agent.armor)} setValue={x => handleSetGear("armor", x, agent.armor)}
-                                        type={"armor"} options={equippable.armor}
-                                        styleOverride={{ flex: 5 }}
-                                    />
-                                    {
-                                        Array.from({ length: 5 }, (x, i) =>
+                                {isMobile ?
+                                    <div style={{ display: "flex", flexDirection: "column" }}>
+                                        <div style={{ display: "flex", gap: "2px" }}>
                                             <GearMenuSelector
-                                                key={`gift-${i}`}
-                                                value={toOpt("gifts", agent.gifts[i])}
-                                                setValue={x => handleSetGear("gifts", x, agent.gifts[i])}
-                                                type={"gifts"} options={equippable.gifts}
-                                                styleOverride={{ flex: 2 }}
-                                            />)
-                                    }
-                                </div>
+                                                value={toOpt("weapons", agent.weapon)} setValue={x => handleSetGear("weapons", x, agent.weapon)}
+                                                type={"weapons"} options={equippable.weapons}
+                                                styleOverride={{ flex: 5 }}
+                                            />
+                                            <GearMenuSelector
+                                                value={toOpt("armor", agent.armor)} setValue={x => handleSetGear("armor", x, agent.armor)}
+                                                type={"armor"} options={equippable.armor}
+                                                styleOverride={{ flex: 5 }}
+                                            />
+                                        </div>
+                                        <div style={{ display: "flex", gap: "2px" }}>
+                                            {
+                                                Array.from({ length: 5 }, (x, i) =>
+                                                    <GearMenuSelector
+                                                        key={`gift-${i}`}
+                                                        value={toOpt("gifts", agent.gifts[i])}
+                                                        setValue={x => handleSetGear("gifts", x, agent.gifts[i])}
+                                                        type={"gifts"} options={equippable.gifts}
+                                                        styleOverride={{ flex: 2 }}
+                                                    />)
+                                            }
+                                        </div>
+                                    </div> :
+                                    <div style={{ display: "flex", gap: "2px" }}>
+                                        <GearMenuSelector
+                                            value={toOpt("weapons", agent.weapon)} setValue={x => handleSetGear("weapons", x, agent.weapon)}
+                                            type={"weapons"} options={equippable.weapons}
+                                            styleOverride={{ flex: 5 }}
+                                        />
+                                        <GearMenuSelector
+                                            value={toOpt("armor", agent.armor)} setValue={x => handleSetGear("armor", x, agent.armor)}
+                                            type={"armor"} options={equippable.armor}
+                                            styleOverride={{ flex: 5 }}
+                                        />
+                                        {
+                                            Array.from({ length: 5 }, (x, i) =>
+                                                <GearMenuSelector
+                                                    key={`gift-${i}`}
+                                                    value={toOpt("gifts", agent.gifts[i])}
+                                                    setValue={x => handleSetGear("gifts", x, agent.gifts[i])}
+                                                    type={"gifts"} options={equippable.gifts}
+                                                    styleOverride={{ flex: 2 }}
+                                                />)
+                                        }
+                                    </div>
+                                }
                                 <StatTable data={getAgentEffectiveStats(idleSim.data, idleSim.state, agent, false)} />
                                 {getAgentGearEffectList(idleSim.data, agent).map((eff, k) => <span key={k}>{eff}</span>)}
                             </div> :

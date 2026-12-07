@@ -107,6 +107,13 @@ Agents gain XP from work and expeditions. Leveling up grants:
 * **+3 Work Efficiency**.
 * **3 Stat Points** to allocate to offense ratings.
 
+#### Agent Management
+
+Manage your agents in the Agents Tab:
+
+- Selecting an agent allows you to rename them, change their sprite, view their base stats (excluding gear bonuses), allocate stat points, and equip gear.
+- Rearrange agents and assign them to groups. These changes affect how agents are displayed throughout the rest of the game.
+
 #### Hiring
 * Base hiring cost increases per agent owned.
 * Each recruitment generates 3 candidates with 3 randomly boosted affinities (starting at 5 instead of 3). Rerolls cost 10% of the base hire price.

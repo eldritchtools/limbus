@@ -1,5 +1,6 @@
+import { useBreakpoint } from "@eldritchtools/shared-components";
 import { PencilIcon } from "@heroicons/react/24/solid";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import CreatableSelect from "react-select/creatable";
 
 import { StatTable } from "./components";
@@ -17,6 +18,7 @@ import KeywordIcon from "../components/icons/KeywordIcon";
 import { HorizontalDivider } from "../components/objects/Dividers";
 import { uiColors } from "../lib/colors";
 import { affinities } from "../lib/constants";
+import { checkFilterMatch } from "../lib/filter";
 import { selectStyle } from "../styles/selectStyle";
 
 function AgentDetails({ idleSim, agent }) {
@@ -282,6 +284,10 @@ function AgentDetails({ idleSim, agent }) {
 function AgentsScreen({ idleSim }) {
     const [arranging, setArranging] = useState(false);
     const [grouping, setGrouping] = useState(false);
+    const { isMobile } = useBreakpoint();
+    const selectedAgentRef = useRef();
+    const [search, setSearch] = useState("");
+    const [unspentOnly, setUnspentOnly] = useState(false);
 
     const assignments = useMemo(() =>
         Object.fromEntries(Object.values(idleSim.state.agents).map(({ id }) => {
@@ -295,7 +301,10 @@ function AgentsScreen({ idleSim }) {
 
     const handleSelectAgent = id => {
         if (idleSim.uiState.agent === id) idleSim.updateUiState({ agent: null });
-        else idleSim.updateUiState({ agent: id });
+        else {
+            idleSim.updateUiState({ agent: id });
+            selectedAgentRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
     }
 
     const groups = useMemo(() => {
@@ -315,21 +324,35 @@ function AgentsScreen({ idleSim }) {
         })
 
         const display = {};
-        agentsOrder.forEach(agentId => {
-            const agent = idleSim.state.agents[agentId];
-            const group = agent.group ?? "";
-            if (group in display) display[group].push(agentId);
-            else display[group] = [agentId];
-        });
+        agentsOrder
+            .map(agentId => idleSim.state.agents[agentId])
+            .filter(agent => {
+                const strs = [agent.name];
+                if(agent.group) strs.push(agent.group);
+                if(search.length > 0 && !checkFilterMatch(search, strs)) return false;
+                if(unspentOnly && agent.unspent_points === 0) return false;
+                return true;
+            })
+            .forEach(agent => {
+                const group = agent.group ?? "";
+                if (group in display) display[group].push(agent.id);
+                else display[group] = [agent.id];
+            });
 
         return Object.entries(display).sort(([a], [b]) => a.localeCompare(b));
-    }, [idleSim.state]);
+    }, [idleSim.state, search, unspentOnly]);
 
     return <>
-        {selectedAgent && <>
-            <AgentDetails idleSim={idleSim} agent={selectedAgent} />
-            <HorizontalDivider />
-        </>}
+        <div ref={selectedAgentRef}>
+            {selectedAgent && <AgentDetails idleSim={idleSim} agent={selectedAgent} />}
+        </div>
+
+        {selectedAgent && <HorizontalDivider />}
+
+        <div style={{ display: "flex", gap: "0.5rem" }}>
+            <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search..." />
+            <button style={{ background: unspentOnly ? "var(--bg-hover)" : null }} onClick={() => setUnspentOnly(p => !p)}>Filter Agents with Unspent Points</button>
+        </div>
 
         <div style={{ display: "flex", gap: "0.5rem" }}>
             <button style={{ background: arranging ? "var(--bg-hover)" : null }} onClick={() => setArranging(p => !p)}>Rearrange</button>
@@ -339,7 +362,7 @@ function AgentsScreen({ idleSim }) {
         {agentsDisplay.map(([group, ids]) => {
             return <React.Fragment key={group}>
                 {agentsDisplay.length > 1 && <span style={{ fontSize: "1.2rem", fontWeight: "bold" }}>{group === "" ? "Unassigned" : group}</span>}
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, 600px)", gap: "0.4rem", maxWidth: "100%" }}>
+                <div style={{ display: "grid", gridTemplateColumns: `repeat(auto-fit, ${isMobile ? 300 : 600}px)`, gap: "0.4rem", maxWidth: "100%" }}>
                     {ids.map(agentId => {
                         const agent = idleSim.state.agents[agentId];
                         const stats = getAgentEffectiveStats(idleSim.data, idleSim.state, agent, false);
@@ -362,6 +385,31 @@ function AgentsScreen({ idleSim }) {
                         const xpToNext = agentXpToNext(agent.level);
                         const xpPercent = Math.min(100, Math.round((agent.xp / xpToNext) * 100));
 
+                        const statComponent =
+                            <div style={{ display: "flex", flexDirection: "column" }}>
+                                <div style={{ display: "flex", gap: "1rem" }}>
+                                    <span>Level: {agent.level}</span>
+                                    <span>HP: {Math.round(agent.hp)} / {agent.max_hp}</span>
+                                    <span>SP: {formatSp(agent.sp)} </span>
+                                    <span>WE: {stats.work_efficiency}</span>
+                                </div>
+
+                                <div style={{ height: 3, width: "100%", background: "rgba(0,0,0,0.4)", borderRadius: 2, overflow: "hidden" }}>
+                                    <div style={{ height: "100%", width: `${xpPercent}%`, background: "#3c9d5d" }} />
+                                </div>
+
+                                <StatTable data={stats} />
+                            </div>;
+
+                        const assignmentComponent =
+                            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
+                                <span>Assignment:</span>
+                                <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", maxWidth: "100px" }}>
+                                    {assignments[agentId]}
+                                </div>
+                            </div>
+
+
                         return <div key={agentId} className={className} onClick={() => handleSelectAgent(agentId)} style={{ position: "relative", width: "100%", maxWidth: "600px" }}>
                             {agent.unspent_points > 0 &&
                                 <div style={{ position: "absolute", width: "10px", height: "10px", background: uiColors.red, top: "5px", right: "5px", borderRadius: "50%", zIndex: 5 }} />
@@ -372,31 +420,20 @@ function AgentsScreen({ idleSim }) {
                                 {statusTag}
                             </div>
 
-                            <div style={{ display: "flex", justifyContent: "space-between", gap: "1rem" }}>
-                                <AgentSprite agent={agent} />
-
+                            {isMobile ?
                                 <div style={{ display: "flex", flexDirection: "column" }}>
-                                    <div style={{ display: "flex", gap: "1rem" }}>
-                                        <span>Level: {agent.level}</span>
-                                        <span>HP: {Math.round(agent.hp)} / {agent.max_hp}</span>
-                                        <span>SP: {formatSp(agent.sp)} </span>
-                                        <span>WE: {stats.work_efficiency}</span>
+                                    <div style={{ display: "flex", gap: "1rem", justifyContent: "center" }}>
+                                        <AgentSprite agent={agent} />
+                                        {assignmentComponent}
                                     </div>
-
-                                    <div style={{ height: 3, width: "100%", background: "rgba(0,0,0,0.4)", borderRadius: 2, overflow: "hidden" }}>
-                                        <div style={{ height: "100%", width: `${xpPercent}%`, background: "#3c9d5d" }} />
-                                    </div>
-
-                                    <StatTable data={stats} />
+                                    {statComponent}
+                                </div> :
+                                <div style={{ display: "flex", justifyContent: "space-between", gap: "1rem" }}>
+                                    <AgentSprite agent={agent} />
+                                    {statComponent}
+                                    {assignmentComponent}
                                 </div>
-
-                                <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
-                                    <span>Assignment:</span>
-                                    <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", maxWidth: "100px" }}>
-                                        {assignments[agentId]}
-                                    </div>
-                                </div>
-                            </div>
+                            }
 
                             {agent.statuses.length > 0 && (() => {
                                 const str = constructStatusesString(idleSim.data, agent.statuses);

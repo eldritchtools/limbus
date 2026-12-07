@@ -62,8 +62,8 @@ export async function loadDBGame() {
     };
 }
 
-export async function loadLocalGame() {
-    const data = await getLocalStore("idleSim").get("main");
+export async function loadLocalGame(userId) {
+    const data = await getLocalStore("idleSim").get(userId ?? "main");
     const now = new Date();
 
     return {
@@ -73,6 +73,16 @@ export async function loadLocalGame() {
         serverTick: getCurrentLocalTick(),
         updatedAt: data?.updated_at ?? null,
     };
+}
+
+export async function attemptLoadDBSave(userId) {
+    const data = await callRPC("fetch_idle_game_revision");
+    const row = data?.[0];
+    if (!row) throw new Error("Failed to load idle game save.");
+
+    const local = await loadLocalGame(userId);
+    if(row.revision === local.revision) return {...local, serverTime: row.server_time, serverTick: row.server_tick};
+    return loadDBGame();
 }
 
 export async function saveDBGame(state, revision) {
@@ -94,24 +104,33 @@ export async function saveDBGame(state, revision) {
     };
 }
 
-export async function saveLocalGame(state, revision) {
+export async function saveLocalGame(state, newRevision, userId) {
     const now = new Date().toISOString();
 
     const data = {
-        id: "main",
+        id: userId ?? "main",
         save_data: encodeSave(state),
-        revision: (revision ?? 0) + 1,
+        revision: newRevision ?? 1,
         updated_at: now
     };
 
     await getLocalStore("idleSim").save(data);
 
     return {
+        saveVersion: SAVE_VERSION,
         revision: data.revision,
         serverTime: now,
         serverTick: getCurrentLocalTick(),
         updatedAt: now,
     };
+}
+
+export async function attemptSaveDBSave(state, revision, userId) {
+    const saved = await saveDBGame(state, revision);
+    if(saved) {
+        await saveLocalGame(state, saved.revision, userId);
+        return saved
+    }
 }
 
 export async function resetDBGame() {

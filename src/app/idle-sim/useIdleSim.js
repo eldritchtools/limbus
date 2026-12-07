@@ -9,7 +9,7 @@ import { buyGear, equipGear, unequipGear } from "./gear";
 import { chooseCandidate, rerollCandidates, startHiring } from "./hiring";
 import { claimQuest } from "./quests";
 import { summarizeReports } from "./reports";
-import { loadDBGame, loadLocalGame, resetDBGame, resetLocalGame, saveDBGame, saveLocalGame } from "./save";
+import { attemptLoadDBSave, attemptSaveDBSave, loadDBGame, loadLocalGame, resetDBGame, resetLocalGame, saveDBGame, saveLocalGame } from "./save";
 import { getSetting, setSetting } from "./settings";
 import { simulateTick, simulateUntil } from "./simulation";
 import { createInitialState, getCurrentLocalTick, getClockOffset, createInitialDevState } from "./util";
@@ -78,8 +78,8 @@ export default function useIdleSim() {
 
         try {
             const result = user && process.env.NODE_ENV !== "development"
-                ? await saveDBGame(stateToSave, revisionRef.current)
-                : await saveLocalGame(stateToSave, revisionRef.current);
+                ? await attemptSaveDBSave(stateToSave, revisionRef.current, user.id)
+                : await saveLocalGame(stateToSave, (revisionRef.current ?? 0) + 1);
 
             revisionRef.current = result.revision;
             clockOffsetRef.current = getClockOffset(result.serverTime);
@@ -103,7 +103,7 @@ export default function useIdleSim() {
         setError(null);
 
         try {
-            const result = user && process.env.NODE_ENV !== "development" ? await loadDBGame() : await loadLocalGame();
+            const result = user && process.env.NODE_ENV !== "development" ? await attemptLoadDBSave(user.id) : await loadLocalGame();
             clockOffsetRef.current = getClockOffset(result.serverTime);
             const initialState = { ...createInitialState(result.serverTick), ...result.state };
 

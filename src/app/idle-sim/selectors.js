@@ -1,5 +1,6 @@
 "use client";
 
+import { useBreakpoint } from "@eldritchtools/shared-components";
 import * as Select from "@radix-ui/react-select";
 import { useMemo, useRef, useState } from "react";
 
@@ -71,26 +72,31 @@ function Selector({ value, setValue, options, optionFilter, buildOption, default
 }
 
 export function AgentMenuSelector({ state, value, setValue, options, textOnly = false, styleOverride = {} }) {
+    const { isMobile } = useBreakpoint();
     const optionFilter = (filter, opt) => checkFilterMatch(filter, opt.name);
     const showGroups = options.some(x => x.group);
+    const width = isMobile ? 25 : 50;
+    const width2 = isMobile ? 48 : 96;
+    const height = isMobile ? 38 : 75;
+    const width3 = isMobile ? 100 : 200;
 
     const buildOption = (option, triggerItem = false) => {
         if (textOnly) {
             return <div className={styles.selectorItemInner}
-                style={{ width: triggerItem ? "auto" : "200px", wordBreak: "break-word", height: "100%", justifyContent: "center" }}
-                {...getIdleSimTooltipProps("agent", option.id)}
+                style={{ width: triggerItem ? "auto" : `${width3}px`, wordBreak: "break-word", height: "100%", justifyContent: "center" }}
+                {...(triggerItem ? {} : getIdleSimTooltipProps("agent", option.id))}
             >
-                {!triggerItem && <AgentSprite agent={option} width={50} height={75} />}
+                {!triggerItem && <AgentSprite agent={option} width={width} height={height} />}
                 {option.name}
                 {!triggerItem && showGroups && <span style={{ fontSize: "0.8rem", opacity: 0.6 }}>{option.group ?? "Unassigned"}</span>}
             </div>
         }
 
         return <div className={styles.selectorItemInner}
-            style={{ width: triggerItem ? "96px" : "200px", wordBreak: "break-word", height: "100%", justifyContent: "center" }}
+            style={{ width: triggerItem ? `${width2}px` : `${width3}px`, wordBreak: "break-word", height: "100%", justifyContent: "center" }}
             {...getIdleSimTooltipProps("agent", option.id)}
         >
-            {option && <AgentSprite agent={option} width={50} height={75} />}
+            {option && <AgentSprite agent={option} width={width} height={height} />}
             {option.name}
             {!triggerItem && showGroups && <span style={{ fontSize: "0.8rem", opacity: 0.6 }}>{option.group ?? "Unassigned"}</span>}
         </div>
@@ -100,7 +106,7 @@ export function AgentMenuSelector({ state, value, setValue, options, textOnly = 
         <div className={styles.selectorItemInner}>
             Unassigned
         </div> :
-        <div className={styles.selectorItemInner} style={{ width: "96px", height: "96px", display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <div className={styles.selectorItemInner} style={{ width: `${width2}px`, height: `${width2}px`, display: "flex", alignItems: "center", justifyContent: "center" }}>
             {"+ Agent"}
         </div>
 
@@ -120,21 +126,24 @@ export function AgentMenuSelector({ state, value, setValue, options, textOnly = 
     return <Selector value={value}
         setValue={v => setValue(v ? Number(v) : null)}
         options={optionsSorted} styleOverride={styleOverride}
-        rowItems={2} optionWidth={200}
+        rowItems={2} optionWidth={width3}
         optionFilter={optionFilter} buildOption={buildOption}
         defaultDisplay={defaultOption}
     />
 }
 
 export function SubjectMenuSelector({ value, setValue, options, textOnly = false, styleOverride = {} }) {
+    const { isMobile } = useBreakpoint();
     const optionFilter = (filter, opt) => checkFilterMatch(filter, opt.name);
+    const size = isMobile ? 48 : 96;
+    const size2 = isMobile ? 50 : 100;
 
     const buildOption = (option, triggerItem = false) => {
         if (textOnly) {
             return <div className={styles.selectorItemInner} style={{ width: triggerItem ? undefined : "96px" }}
                 {...(triggerItem ? {} : getIdleSimTooltipProps("subject", option.id))}
             >
-                {!triggerItem && <EnemySprite width={96} height={96} src={option.src} />}
+                {!triggerItem && <EnemySprite width={size} height={size} src={option.src} />}
                 {option ? option.name : "Unassigned"}
             </div>
         }
@@ -142,7 +151,7 @@ export function SubjectMenuSelector({ value, setValue, options, textOnly = false
         return <div className={styles.selectorItemInner} style={{ width: triggerItem ? undefined : "96px" }}
             {...getIdleSimTooltipProps("subject", option.id)}
         >
-            <EnemySprite width={96} height={96} src={option.src} />
+            <EnemySprite width={size} height={size} src={option.src} />
             {!triggerItem && option.name}
         </div>
     }
@@ -151,18 +160,22 @@ export function SubjectMenuSelector({ value, setValue, options, textOnly = false
         <div className={styles.selectorItemInner}>
             Unassigned
         </div> :
-        <div className={styles.selectorItemInner} style={{ width: "96px", height: "96px", display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <div className={styles.selectorItemInner} style={{ width: `${size}px`, height: `${size}px`, display: "flex", alignItems: "center", justifyContent: "center" }}>
             {"+ Subject"}
         </div>
 
     return <Selector value={value} setValue={setValue} options={options} styleOverride={styleOverride}
-        optionWidth={100}
+        optionWidth={size2}
         optionFilter={optionFilter} buildOption={buildOption}
         defaultDisplay={defaultOption}
     />
 }
 
 export function ScheduleMenuSelector({ value, setValue, options }) {
+    const { isMobile } = useBreakpoint();
+    const width = isMobile ? 48 : 96;
+    const width2 = isMobile ? 50 : 100
+
     const buildOption = (option, triggerItem = false) => {
         if (triggerItem) {
             return <div className={styles.selectorItemInner} style={{ display: "flex", flexDirection: "row", width: "150px", minHeight: "40px" }}>
@@ -171,14 +184,14 @@ export function ScheduleMenuSelector({ value, setValue, options }) {
             </div>
         } else {
             return <div className={styles.selectorItemInner} style={{ width: "96px" }}>
-                <EnemySprite key={option.id} width={96} height={96} src={option.src} />
+                <EnemySprite key={option.id} width={width} height={width} src={option.src} />
                 {option.name}
             </div>
         }
     }
 
     return <Selector value={options.find(x => x.id === value)} setValue={setValue} options={options}
-        optionWidth={100} buildOption={buildOption}
+        rowItems={isMobile ? 2 : 5} optionWidth={width2} buildOption={buildOption}
         triggerClass={`${styles.scheduleTrigger} ${value ? styles.work : styles.break}`}
         defaultDisplay={
             <div className={styles.selectorItemInner} style={{ width: "150px", height: "42px", display: "flex", alignItems: "center", justifyContent: "center" }}>
@@ -189,21 +202,26 @@ export function ScheduleMenuSelector({ value, setValue, options }) {
 }
 
 export function GearMenuSelector({ value, setValue, type, options, styleOverride = {} }) {
+    const { isMobile } = useBreakpoint();
+    const lineWidth = isMobile ? 100 : 200;
+    const iconWidth = isMobile ? 24 : 32;
+    const giftSize = isMobile ? 40 : 60;
+
     const buildOption = (option, triggerItem = false) => {
         return <div key={option.id} className={styles.selectorItemInner}
             style={{
                 flexDirection: "row", alignItems: "center", justifyContent: "center",
-                border: "none", width: triggerItem || type === "gifts" ? "60px" : "200px"
+                border: "none", width: triggerItem || type === "gifts" ? `${giftSize}px` : `${lineWidth}px`
             }}
             {...getIdleSimTooltipProps(type, option.id)}
         >
             {triggerItem ? (
-                type === "weapons" ? <><Icon path={"offense level"} size={32} /><span>{option.name}</span></> :
-                    type === "armor" ? <><Icon path={"defense level"} size={32} /><span>{option.name}</span></> :
-                        <GiftSprite width={60} height={60} src={value.src} />
+                type === "weapons" ? <><Icon path={"offense level"} size={iconWidth} /><span>{option.name}</span></> :
+                    type === "armor" ? <><Icon path={"defense level"} size={iconWidth} /><span>{option.name}</span></> :
+                        <GiftSprite width={giftSize} height={giftSize} src={value.src} />
             ) : (
                 type === "gifts" ?
-                    <GiftSprite width={60} height={60} src={option.src} /> :
+                    <GiftSprite width={giftSize} height={giftSize} src={option.src} /> :
                     <span>{option.name}</span>
             )}
         </div>
@@ -211,11 +229,11 @@ export function GearMenuSelector({ value, setValue, type, options, styleOverride
 
     const defaultOption =
         type === "weapons" ? <div style={{ display: "flex", alignItems: "center" }}>
-            <Icon path={"offense level"} size={32} />
+            <Icon path={"offense level"} size={iconWidth} />
             <span style={{ fontSize: "0.9rem", opacity: 0.8 }}>None</span>
         </div> :
             type === "armor" ? <div style={{ display: "flex", alignItems: "center" }}>
-                <Icon path={"defense level"} size={32} />
+                <Icon path={"defense level"} size={iconWidth} />
                 <span style={{ fontSize: "0.9rem", opacity: 0.8 }}>None</span>
             </div> :
                 <div>
@@ -223,13 +241,16 @@ export function GearMenuSelector({ value, setValue, type, options, styleOverride
                 </div>
 
     return <Selector value={value} setValue={setValue} options={options}
-        rowItems={type === "gifts" ? 5 : 2} optionWidth={type === "gifts" ? 60 : 200} buildOption={buildOption}
+        rowItems={type === "gifts" ? 5 : 2} optionWidth={type === "gifts" ? giftSize : lineWidth} buildOption={buildOption}
         defaultDisplay={defaultOption} styleOverride={styleOverride}
     />
 }
 
 export function AgentSpriteSelector({ idleSim, value, setValue }) {
     const [spriteUnlock, loading] = useData("idle_sim/sprite_unlocks");
+    const { isMobile } = useBreakpoint();
+    const width = isMobile ? 40 : 80;
+    const height = isMobile ? 70 : 140;
 
     const options = useMemo(() => {
         if (loading) return [];
@@ -249,12 +270,13 @@ export function AgentSpriteSelector({ idleSim, value, setValue }) {
     }, [idleSim.state.cleared_expeditions, spriteUnlock, loading]);
 
     const buildOption = (option, triggerItem) => {
-        return <div style={{ width: "80px", height: "140px", padding: "0.2rem" }}>
-            <AgentSprite agent={{ sprite: option.id ?? DEFAULT_AGENT_SPRITE }} />
+        return <div style={{ width: `${width}px`, height: `${height}px`, padding: "0.2rem" }}>
+            <AgentSprite agent={{ sprite: option.id ?? DEFAULT_AGENT_SPRITE }} width={width} height={height} />
         </div>
     }
 
     return <Selector value={{ id: value }} setValue={setValue} options={options}
+        optionWidth={width}
         buildOption={buildOption} defaultDisplay={buildOption(DEFAULT_AGENT_SPRITE)}
         menuNotes={<span style={{ fontSize: "0.8rem", opacity: "0.7", textAlign: "center" }}>More sprites are unlocked through Expedition progress.</span>}
     />

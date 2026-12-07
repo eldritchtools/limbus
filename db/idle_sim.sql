@@ -147,6 +147,49 @@ BEGIN
 END;
 $$;
 
+CREATE OR REPLACE FUNCTION public.fetch_idle_game_revision()
+RETURNS TABLE (
+    revision INTEGER,
+    updated_at TIMESTAMPTZ,
+    server_time TIMESTAMPTZ,
+    server_tick BIGINT
+)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+    v_user_id UUID;
+    v_server_time TIMESTAMPTZ;
+BEGIN
+    v_user_id := auth.uid();
+
+    IF v_user_id IS NULL THEN
+        RAISE EXCEPTION 'Authentication required';
+    END IF;
+    
+    v_server_time := clock_timestamp();
+
+    RETURN QUERY
+    SELECT
+        s.revision,
+        s.updated_at,
+        v_server_time,
+        FLOOR(EXTRACT(EPOCH FROM v_server_time) / 3600)::BIGINT
+    FROM public.idle_game_saves AS s
+    WHERE s.user_id = v_user_id;
+
+    IF NOT FOUND THEN
+        RETURN QUERY
+        SELECT
+            NULL::INTEGER,
+            NULL::TIMESTAMPTZ,
+            v_server_time,
+            FLOOR(EXTRACT(EPOCH FROM v_server_time) / 3600)::BIGINT;
+    END IF;
+END;
+$$;
+
 REVOKE ALL ON FUNCTION public.load_idle_game_save() FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.load_idle_game_save() FROM anon;
 GRANT EXECUTE ON FUNCTION public.load_idle_game_save() TO authenticated;
@@ -154,6 +197,10 @@ GRANT EXECUTE ON FUNCTION public.load_idle_game_save() TO authenticated;
 REVOKE ALL ON FUNCTION public.save_idle_game_save(SMALLINT, TEXT, INTEGER) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.save_idle_game_save(SMALLINT, TEXT, INTEGER) FROM anon;
 GRANT EXECUTE ON FUNCTION public.save_idle_game_save(SMALLINT, TEXT, INTEGER) TO authenticated;
+
+REVOKE ALL ON FUNCTION public.fetch_idle_game_revision() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.fetch_idle_game_revision() FROM anon;
+GRANT EXECUTE ON FUNCTION public.fetch_idle_game_revision() TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.reset_idle_game_save()
 RETURNS void
