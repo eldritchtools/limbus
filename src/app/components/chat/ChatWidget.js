@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import ChatButton from "./ChatButton";
 import ChatEntries from "./ChatEntries";
@@ -10,6 +10,7 @@ import { useRealtime } from "../realtime/RealtimeProvider";
 import useRealtimeClientId from "../realtime/useRealtimeClientId";
 import { useSiteCustomization } from "../SiteCustomizationProvider";
 import ChatSettings from "./ChatSettings";
+import { useAlertSound } from "./useAlertSound";
 import { extractRoomPrefix } from "../realtime/realtimeUtil";
 
 import { triggerChatJoinGAEvent, triggerChatMessageGAEvent } from "@/app/lib/gaEvents";
@@ -141,6 +142,38 @@ export default function ChatWidget({ username }) {
     const clientId = useRealtimeClientId();
     const [resizeMode, setResizeMode] = useState(false);
     const [moveMode, setMoveMode] = useState(false);
+    const [playChatAlert, setChatAlertBase, setChatAlertCd] =
+        useAlertSound(getCustomizationValue("chatAlertSound"), getCustomizationValue("chatAlertCd") ?? 0);
+    const [playMentionAlert, setMentionAlertBase, setMentionAlertCd] =
+        useAlertSound(getCustomizationValue("mentionAlertSound"), getCustomizationValue("mentionAlertCd") ?? 0);
+
+    const chatAlert = useMemo(() => ({
+        play: playChatAlert,
+        sound: getCustomizationValue("chatAlertSound"),
+        setSound: x => {
+            setCustomizationValues({ chatAlertSound: x });
+            setChatAlertBase(x);
+        },
+        cd: getCustomizationValue("chatAlertCd") ?? 0,
+        setCd: x => {
+            setCustomizationValues({ chatAlertCd: x });
+            setChatAlertCd(x);
+        }
+    }), [getCustomizationValue, setCustomizationValues, playChatAlert, setChatAlertBase, setChatAlertCd])
+
+    const mentionAlert = useMemo(() => ({
+        play: playMentionAlert,
+        sound: getCustomizationValue("mentionAlertSound"),
+        setSound: x => {
+            setCustomizationValues({ mentionAlertSound: x });
+            setMentionAlertBase(x);
+        },
+        cd: getCustomizationValue("mentionAlertCd") ?? 0,
+        setCd: x => {
+            setCustomizationValues({ mentionAlertCd: x });
+            setMentionAlertCd(x);
+        }
+    }), [getCustomizationValue, setCustomizationValues, playMentionAlert, setMentionAlertBase, setMentionAlertCd])
 
     const chatWidth = getCustomizationValue("chatWidth") ?? 360;
     const chatHeight = getCustomizationValue("chatHeight") ?? 500;
@@ -304,6 +337,14 @@ export default function ChatWidget({ username }) {
 
                             if (!expandedRef.current || activeRoomIdRef.current !== roomId || viewRef.current !== "chat")
                                 room.unread++;
+
+                            const isMention = displayName && message.text.includes(`@${displayName}`);
+                            const isSender = `${clientId}:${displayName}` === message.participant_id;
+
+                            if (!isSender) {
+                                if (isMention) mentionAlert.play();
+                                else chatAlert.play();
+                            }
                         });
                     },
 
@@ -354,7 +395,7 @@ export default function ChatWidget({ username }) {
         });
 
         setActiveRoomId(roomId);
-    }, [chat, clientId]);
+    }, [chat, clientId, chatAlert, mentionAlert]);
 
     const leaveChat = useCallback(async roomId => {
         const room = rooms[roomId];
@@ -505,6 +546,7 @@ export default function ChatWidget({ username }) {
             <ChatSettings resizeMode={resizeMode} setResizeMode={setResizeMode} moveMode={moveMode} setMoveMode={setMoveMode}
                 onResetSize={() => { setResizeSize({ width: 360, height: 500 }); }}
                 onResetAnchor={() => { setAnchor({ right: 20, bottom: 20 }); }}
+                chatAlert={chatAlert} mentionAlert={mentionAlert}
             />
         )}
     </div>

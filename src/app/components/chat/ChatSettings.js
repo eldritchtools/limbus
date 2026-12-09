@@ -1,7 +1,11 @@
+import { FaVolumeUp } from "react-icons/fa";
+
 import NoPrefetchLink from "../NoPrefetchLink";
 import { useSiteCustomization } from "../SiteCustomizationProvider";
+import { alerts, cds } from "./useAlertSound";
+import { getGeneralMarkdownTooltipProps } from "../tooltips/GeneralMarkdownTooltip";
 
-export default function ChatSettings({ resizeMode, setResizeMode, moveMode, setMoveMode, onResetSize, onResetAnchor }) {
+export default function ChatSettings({resizeMode, setResizeMode, moveMode, setMoveMode, onResetSize, onResetAnchor, chatAlert, mentionAlert}) {
     const { getCustomizationValue, setCustomizationValue, setCustomizationValues } = useSiteCustomization();
 
     const resetChatSize = () => {
@@ -34,6 +38,52 @@ export default function ChatSettings({ resizeMode, setResizeMode, moveMode, setM
             />
             <span>Show Presence Notifications</span>
         </label>
+
+        <span>Alerts:</span>
+
+        <div style={{ display: "flex", alignItems: "center", gap: "0.2rem" }}>
+            <span className="hover-text" {...getGeneralMarkdownTooltipProps("This alert plays whenever a message is sent to any of your chat rooms.")}>
+                Chat:
+            </span>
+            <select value={chatAlert.sound} onChange={e => chatAlert.setSound(e.target.value)} style={{ fontSize: "0.8rem" }}>
+                {Object.entries(alerts).map(([id, [label]]) =>
+                    <option key={id} value={id}>{label}</option>
+                )}
+            </select>
+            <button onClick={() => chatAlert.play(true)} style={{ fontSize: "0.8rem" }}>
+                <FaVolumeUp />
+            </button>
+            <span className="hover-text" {...getGeneralMarkdownTooltipProps("Cooldown to prevent the sound from playing repeatedly.")}>
+                CD:
+            </span>
+            <select value={chatAlert.cd} onChange={e => chatAlert.setCd(Number(e.target.value))} style={{ fontSize: "0.8rem" }}>
+                {Object.entries(cds).map(([label, v]) =>
+                    <option key={label} value={v}>{label}</option>
+                )}
+            </select>
+        </div>
+
+        <div style={{ display: "flex", alignItems: "center", gap: "0.2rem" }}>
+            <span className="hover-text" {...getGeneralMarkdownTooltipProps("This alert plays whenever you receive a mention.")}>
+                Mention:
+            </span>
+            <select value={mentionAlert.sound} onChange={e => mentionAlert.setSound(e.target.value)} style={{ fontSize: "0.8rem" }}>
+                {Object.entries(alerts).map(([id, [label]]) =>
+                    <option key={id} value={id}>{label}</option>
+                )}
+            </select>
+            <button onClick={() => mentionAlert.play(true)} style={{ fontSize: "0.8rem" }}>
+                <FaVolumeUp />
+            </button>
+            <span className="hover-text" {...getGeneralMarkdownTooltipProps("Cooldown to prevent the sound from playing repeatedly.")}>
+                CD:
+            </span>
+            <select value={mentionAlert.cd} onChange={e => mentionAlert.setCd(Number(e.target.value))} style={{ fontSize: "0.8rem" }}>
+                {Object.entries(cds).map(([label, v]) =>
+                    <option key={label} value={v}>{label}</option>
+                )}
+            </select>
+        </div>
 
         <span>Manage Chat Window:</span>
         <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>

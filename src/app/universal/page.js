@@ -16,10 +16,11 @@ function Container({ category, keyword, titlePrefix, searchString, includeDesc, 
     const { isMobile } = useBreakpoint();
     const [giftsData, giftsLoading] = useData("gifts");
 
-    const gifts = useMemo(() => {
+    const { gifts, giftWidth } = useMemo(() => {
         if (giftsLoading) return [];
         const result = [];
         const markedList = [];
+        let hasText = false;
 
         const constructGift = (id, additionalText, filtered, marked) => {
             const filterStyle = !filtered || marked ? { filter: "brightness(0.4)" } : {};
@@ -33,15 +34,26 @@ function Container({ category, keyword, titlePrefix, searchString, includeDesc, 
                 } :
                 null;
 
-            return <div key={id} style={{ display: "flex", flexDirection: "column", alignItems: "center", width: isMobile ? "60px" : "100px", ...filterStyle }} onClick={toggleGift}>
+            return <div key={id} style={{ display: "flex", alignItems: "center", gap: "0.2rem", width: "100%", ...filterStyle }} onClick={toggleGift}>
                 <Gift id={id} includeTooltip={true} scale={isMobile ? .6 : 1} expandable={!tracking} />
-                <span style={{ whiteSpace: "pre-wrap" }}>{additionalText}</span>
+                {additionalText &&
+                    <div
+                        style={{
+                            display: "flex", flexDirection: "column", whiteSpace: "pre-wrap", textAlign: "start",
+                            width: isMobile ? "60px" : "100px", fontSize: "0.9rem"
+                        }}>
+                        {"• " + additionalText.replaceAll("\n", "\n• ")}
+                    </div>
+                }
             </div>
         }
 
         category.gifts.forEach(gift => {
             let giftId, additionalText;
-            if (Array.isArray(gift)) [giftId, additionalText] = gift;
+            if (Array.isArray(gift)) {
+                [giftId, additionalText] = gift;
+                hasText = true;
+            }
             else giftId = gift;
 
             const giftData = giftsData[giftId];
@@ -64,7 +76,10 @@ function Container({ category, keyword, titlePrefix, searchString, includeDesc, 
             }
         })
 
-        return [...result, ...markedList];
+        return {
+            gifts: [...result, ...markedList],
+            giftWidth: (isMobile ? 58 : 96) * (hasText ? 2 : 1)
+        };
     }, [category, searchString, includeDesc, hideUnfiltered, giftsData, giftsLoading, isMobile, tracking, setTracking]);
 
     if (gifts.length === 0) return null;
@@ -81,7 +96,7 @@ function Container({ category, keyword, titlePrefix, searchString, includeDesc, 
             }
         </div>
 
-        <div style={{ display: "flex", flexWrap: "wrap", width: "100%" }}>
+        <div style={{ display: "grid", gridTemplateColumns: `repeat(auto-fill, minmax(${giftWidth}px, 1fr))`, width: "100%" }}>
             {gifts}
         </div>
     </div>

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { assignAgentGroup, assignAgentPoints, assignAgentSprite, moveAgent, renameAgent } from "./agents";
+import { assignAgentGroup, assignAgentPoints, assignAgentSprite, dismissAgent, moveAgent, renameAgent } from "./agents";
 import { AUTOSAVE_INTERVAL, TICK_CHECK_INTERVAL } from "./constants";
 import { chooseEventOption, dismissEvent } from "./events";
 import { claimExpedition, startExpedition } from "./expeditions";
@@ -137,7 +137,7 @@ export default function useIdleSim() {
 
         try {
             if (user) await resetDBGame();
-            else await resetLocalGame();
+            await resetLocalGame();
 
             revisionRef.current = null;
             await loadGame();
@@ -243,7 +243,8 @@ export default function useIdleSim() {
             moveAgent: (id, offset) => { updateState(moveAgent(stateRef.current, id, offset)) },
             assignAgentGroup: (id, group) => { updateState(assignAgentGroup(stateRef.current, id, group)) },
             assignAgentSprite: (id, spriteId) => { updateState(assignAgentSprite(stateRef.current, id, spriteId)) },
-            resetDevState: () => { updateState(createInitialDevState(data, stateRef.current.game_tick)) }
+            resetDevState: () => { updateState(createInitialDevState(data, stateRef.current.game_tick)) },
+            dismissAgent: (id) => { updateState(dismissAgent(stateRef.current, id)) }
         }
     }, [data, state, updateState, saveGame]);
 
