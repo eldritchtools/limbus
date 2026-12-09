@@ -17,7 +17,7 @@ function Container({ category, keyword, titlePrefix, searchString, includeDesc, 
     const [giftsData, giftsLoading] = useData("gifts");
 
     const { gifts, giftWidth } = useMemo(() => {
-        if (giftsLoading) return [];
+        if (giftsLoading) return { gifts: [], giftWidth: 0 };
         const result = [];
         const markedList = [];
         let hasText = false;
