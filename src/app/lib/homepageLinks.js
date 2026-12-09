@@ -98,9 +98,13 @@ function LinkComponent({ href, title, icon, oIcon, clickable }) {
 export function HomepageLink({ href, link, includeNew = false, clickable = false }) {
     const linkObj = link ?? homepageLinksMapping[href];
 
-    return <div key={linkObj.href} style={{ display: "flex", alignItems: "center" }}>
+    return <div key={linkObj.href} style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
         <LinkComponent {...linkObj} clickable={clickable} />
-        {includeNew && linkObj.newHref ? <><span>&nbsp;(</span><LinkComponent href={linkObj.newHref} title={"New"} clickable={clickable} /><span>)</span></> : null}
+        {includeNew && linkObj.newHref &&
+            <div className="panel-container" style={{fontSize: "0.8rem", padding: "2px 4px"}}>
+                <LinkComponent href={linkObj.newHref} title={"New"} clickable={clickable} />
+            </div>
+        }
     </div>
 }
 

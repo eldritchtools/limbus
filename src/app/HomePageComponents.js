@@ -26,8 +26,8 @@ export function LinksMenu() {
         alignSelf: "start", alignItems: "center"
     }}>
         {favorite && favorite.length > 0 &&
-            <DragContainer>
-                <div className={styles.LinksMenu} style={{ justifyContent: isMobile ? "start" : "center", width: isMobile ? "max-content" : "100%" }}>
+            <DragContainer style={{ width: "max-content", maxWidth: "100%" }}>
+                <div className={styles.LinksMenu} style={{ justifyContent: isMobile ? "start" : "center", width: "max-content" }}>
                     {chunked.map((items, index) =>
                         <div key={index} className="panel-container" style={{ width: sectionWidth }}>
                             <HomepageLinkList links={items} includeNew={true} clickable={true} style={{ width: sectionWidth }} />
@@ -37,22 +37,20 @@ export function LinksMenu() {
             </DragContainer>
         }
 
-        {forceOpen || !favorite ?
-            <DragContainer>
-                <div className={styles.LinksMenu} style={{ justifyContent: isMobile ? "start" : "center", width: isMobile ? "max-content" : "100%" }}>
+        {(forceOpen || !favorite) &&
+            <DragContainer style={{ width: "max-content", maxWidth: "100%" }}>
+                <div className={styles.LinksMenu} style={{ justifyContent: isMobile ? "start" : "center", width: "max-content" }}>
                     {homepageLinks.map((section, i) => <div key={i} className="panel-container" style={{ display: "flex", flexDirection: "column", width: sectionWidth }}>
                         {section.category ? <span className={styles.LinksCategory}>{section.category}</span> : null}
                         <HomepageLinkList links={section.links} includeNew={true} clickable={true} style={{ width: sectionWidth }} />
                     </div>)}
                 </div>
-            </DragContainer> :
-            null
+            </DragContainer>
         }
 
         {
-            !forceOpen && favorite ?
-                <span className="text-link" onClick={() => setForceOpen(true)}>▾ Expand Links ▾</span> :
-                null
+            (!forceOpen && favorite) &&
+            <span className="text-link" onClick={() => setForceOpen(true)}>▾ Expand Links ▾</span>
         }
     </div>
 }
