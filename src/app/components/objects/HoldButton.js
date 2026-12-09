@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 
 import styles from "./HoldButton.module.css";
 
-export default function HoldButton({ onConfirm, children = "Pass", duration = 1000 }) {
+export default function HoldButton({ onConfirm, children, duration = 1000, style }) {
     const timerRef = useRef(null);
     const [holding, setHolding] = useState(false);
 
@@ -30,7 +30,7 @@ export default function HoldButton({ onConfirm, children = "Pass", duration = 10
 
     return <button
         type="button"
-        className={`${styles.button} ${holding ? styles.holding : ""}`} style={{ "--hold-duration": `${duration}ms` }}
+        className={`${styles.button} ${holding ? styles.holding : ""}`} style={{ ...style, "--hold-duration": `${duration}ms` }}
         onPointerDown={startHold} onPointerUp={cancelHold} onPointerLeave={cancelHold} onPointerCancel={cancelHold}
         onContextMenu={(e) => e.preventDefault()}
     >

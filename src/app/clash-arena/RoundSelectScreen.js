@@ -1,7 +1,6 @@
 import React, { useCallback, useMemo, useState } from "react";
 
 import styles from "./clashArena.module.css";
-import HoldButton from "./HoldButton";
 import { resolveSkills } from "./modifiers";
 import ParticipantGrid, { ParticipantTextGrid } from "./ParticipantsDisplay";
 import ScenarioDisplay from "./ScenarioDisplay";
@@ -11,6 +10,7 @@ import EgoIcon from "../components/icons/EgoIcon";
 import Icon from "../components/icons/Icon";
 import IdentityIcon from "../components/icons/IdentityIcon"
 import SkillIcon from "../components/icons/SkillIcon";
+import HoldButton from "../components/objects/HoldButton";
 import NamePill from "../components/objects/NamePill";
 import { trimPrefixes } from "../components/realtime/realtimeUtil";
 import { getClashArenaDraftTooltipProps } from "../components/tooltips/ClashArenaDraftTooltip";

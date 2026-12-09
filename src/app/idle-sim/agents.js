@@ -1,4 +1,5 @@
 import { HP_PER_LEVEL, POINTS_PER_LEVEL, WE_PER_LEVEL, MAX_AGENT_LEVEL } from "./constants";
+import { findAgentDepartment } from "./facility";
 import { agentXpToNext, isAgentOnExpedition, sum } from "./util";
 
 export function assignAgentPoints(state, agentId, points) {
@@ -100,5 +101,14 @@ export function assignAgentSprite(state, agentId, spriteId) {
     if(!agent) return null;
 
     agent.sprite = spriteId;
+    return nextState;
+}
+
+export function dismissAgent(state, agentId) {
+    if (!(agentId in state.agents) || isAgentOnExpedition(state, agentId) || findAgentDepartment(state, agentId)) return null;
+
+    const nextState = structuredClone(state);
+    delete nextState.agents[agentId];
+
     return nextState;
 }

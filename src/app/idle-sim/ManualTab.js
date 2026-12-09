@@ -1,3 +1,4 @@
+import { useBreakpoint } from "@eldritchtools/shared-components";
 import React, { useState } from "react";
 
 import styles from "./idleSim.module.css";
@@ -228,6 +229,7 @@ $$ \\text{Damage to Agent} = \\frac{\\sum_{i=1}^7 (\\text{Enemy Offense}_i \\tim
 };
 
 export default function ManualTab() {
+    const { isMobile } = useBreakpoint();
     const [selectedSection, setSelectedSection] = useState("overview");
     const [showFormulas, setShowFormulas] = useState(false);
 
@@ -239,12 +241,13 @@ export default function ManualTab() {
     const currentContent = SECTION_CONTENT[selectedSection];
 
     return <div className={styles.tile} style={{
-        flexDirection: "row", alignItems: "stretch", width: "100%", maxWidth: "1000px", minHeight: "550px",
+        flexDirection: isMobile ? "column" : "row", alignItems: "stretch", width: "100%", maxWidth: "1000px", minHeight: "550px",
         gap: "1rem", padding: "0.75rem", boxSizing: "border-box"
     }}>
         <div style={{
-            display: "flex", flexDirection: "column", gap: "0.3rem", width: "220px", minWidth: "220px",
-            borderRight: "1px var(--primary-border-color) solid", paddingRight: "0.5rem"
+            display: "flex", flexDirection: "column", gap: "0.3rem", width: isMobile ? "100%" : "220px", minWidth: "220px",
+            borderRight: isMobile ? null : "1px var(--primary-border-color) solid", paddingRight: isMobile ? 0 : "0.5rem",
+            borderBottom: isMobile ? "1px var(--primary-border-color) solid" : null, paddingBottom: isMobile ? "0.5rem" : 0
         }}>
             <span style={{ fontWeight: "bold", fontSize: "1.1rem", padding: "0.2rem 0.4rem", marginBottom: "0.2rem" }}>
                 Index

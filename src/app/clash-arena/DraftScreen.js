@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FaVolumeUp } from "react-icons/fa";
 
-import HoldButton from "./HoldButton";
 import ParticipantGrid, { ParticipantTextGrid } from "./ParticipantsDisplay";
 import PointsDisplay from "./PointsDisplay";
 import { alerts, biasText } from "./util";
@@ -12,6 +11,7 @@ import IdentityIcon from "../components/icons/IdentityIcon"
 import KeywordIcon from "../components/icons/KeywordIcon";
 import SkillIcon from "../components/icons/SkillIcon";
 import MarkdownRenderer from "../components/markdown/MarkdownRenderer";
+import HoldButton from "../components/objects/HoldButton";
 import NamePill from "../components/objects/NamePill";
 import { trimPrefixes } from "../components/realtime/realtimeUtil";
 import { EgoDropdownSelector } from "../components/selectors/EgoSelectors";

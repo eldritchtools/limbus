@@ -12,10 +12,11 @@ import styles from "./idleSim.module.css";
 import { getIdleSimTooltipProps } from "./idleSimTooltip";
 import { AgentSpriteSelector } from "./selectors";
 import { constructStatusesString } from "./statuses";
-import { agentXpToNext, findAgentExpedition, formatSp, sum } from "./util";
+import { agentXpToNext, findAgentExpedition, formatSp, isAgentOnExpedition, sum } from "./util";
 import Icon from "../components/icons/Icon";
 import KeywordIcon from "../components/icons/KeywordIcon";
 import { HorizontalDivider } from "../components/objects/Dividers";
+import HoldButton from "../components/objects/HoldButton";
 import { uiColors } from "../lib/colors";
 import { affinities } from "../lib/constants";
 import { checkFilterMatch } from "../lib/filter";
@@ -328,9 +329,9 @@ function AgentsScreen({ idleSim }) {
             .map(agentId => idleSim.state.agents[agentId])
             .filter(agent => {
                 const strs = [agent.name];
-                if(agent.group) strs.push(agent.group);
-                if(search.length > 0 && !checkFilterMatch(search, strs)) return false;
-                if(unspentOnly && agent.unspent_points === 0) return false;
+                if (agent.group) strs.push(agent.group);
+                if (search.length > 0 && !checkFilterMatch(search, strs)) return false;
+                if (unspentOnly && agent.unspent_points === 0) return false;
                 return true;
             })
             .forEach(agent => {
@@ -342,9 +343,33 @@ function AgentsScreen({ idleSim }) {
         return Object.entries(display).sort(([a], [b]) => a.localeCompare(b));
     }, [idleSim.state, search, unspentOnly]);
 
+    const dismissable = useMemo(() => {
+        if (!selectedAgent) return false;
+        if (isAgentOnExpedition(idleSim.state, selectedAgent.id)) return false;
+        if (findAgentDepartment(idleSim.state, selectedAgent.id)) return false;
+        return true;
+    }, [idleSim, selectedAgent]);
+
+    const dismissAgent = () => {
+        if (!selectedAgent) return;
+        if (!window.confirm(`Are you sure you want to dismiss ${selectedAgent.name}?\n\nYou will keep all equipped gear, but no Ahn will be refunded.\n\nAgents currently assigned to a department or expedition cannot be dismissed.`)) return;
+
+        idleSim.dismissAgent(selectedAgent.id);
+    };
+
     return <>
         <div ref={selectedAgentRef}>
-            {selectedAgent && <AgentDetails idleSim={idleSim} agent={selectedAgent} />}
+            {selectedAgent && <>
+                <AgentDetails idleSim={idleSim} agent={selectedAgent} />
+
+                {dismissable &&
+                    <div style={{ display: "flex", justifyContent: "center", marginTop: "0.2rem" }}>
+                        <HoldButton onConfirm={dismissAgent} duration={2000} style={{ fontSize: "0.8rem" }}>
+                            Dismiss Agent
+                        </HoldButton>
+                    </div>
+                }
+            </>}
         </div>
 
         {selectedAgent && <HorizontalDivider />}
