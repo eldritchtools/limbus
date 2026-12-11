@@ -15,7 +15,13 @@ const tagMap = {
     "La Manchaland[TabExplain]": ({ children, key }) => <span key={key}>{`<La Manchaland>`}{children}</span>,
     "Lake Entity": ({ children, key }) => <span key={key}>{`<Lake Entity>`}{children}</span>,
     "District 8 Sweepers": ({ children, key }) => <span key={key}>{`<District 8 Sweepers>`}{children}</span>,
-    "District 8 Sweepers [Interpreted]": ({ children, key }) => <span key={key}>{`<District 8 Sweepers [Interpreted]>`}{children}</span>
+    "District 8 Sweepers [Interpreted]": ({ children, key }) => <span key={key}>{`<District 8 Sweepers [Interpreted]>`}{children}</span>,
+    "H Corp.": ({ children, key }) => <span key={key}>{`<H Corp.>`}{children}</span>,
+    "Heishou Pack": ({ children, key }) => <span key={key}>{`<Heishou Pack>`}{children}</span>,
+    "Jia Family": ({ children, key }) => <span key={key}>{`<Jia Family>`}{children}</span>,
+    "Those Who Govern": ({ children, key }) => <span key={key}>{`<Those Who Govern>`}{children}</span>,
+    "Those Who Attend": ({ children, key }) => <span key={key}>{`<Those Who Attend>`}{children}</span>,
+    "East": ({ children, key }) => <span key={key}>{`<East>`}{children}</span>
 };
 
 function parseToTree(input) {
@@ -55,7 +61,7 @@ function parseToTree(input) {
 
         if (input[i] === "<") {
             const match = input.slice(i).match(
-                /^<([a-zA-Z0-9\[\] ]+)(?:=([^\s>]+)|((?:\s+[a-zA-Z0-9\[\] ]+=[^\s>]+)*))\s*>/
+                /^<([a-zA-Z0-9\[\]. ]+)(?:=([^\s>]+)|((?:\s+[a-zA-Z0-9\[\] ]+=[^\s>]+)*))\s*>/
             );
 
             if (!match) {

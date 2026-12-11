@@ -6,10 +6,10 @@ export default function useRealtimeChatApi({ getRoom, checkLeaveRoom }) {
     const { mountComponent, unmountComponent, push } =
         useRealtimeComponentApi({ component: "chat", getRoom, checkLeaveRoom });
 
-    const mount = useCallback(async (roomId, { displayName, clientId, handlers }) => {
+    const mount = useCallback(async (roomId, { displayName, clientId, hidden, handlers }) => {
         return await mountComponent(roomId, {
             channel: `chat:${roomId}`,
-            params: { display_name: displayName, client_id: clientId },
+            params: { display_name: displayName, client_id: clientId, hidden },
             events: ["history", "message", "presence", "system"],
             handlers
         })

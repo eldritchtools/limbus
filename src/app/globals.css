@@ -25,6 +25,7 @@
   --bg-secondary: color-mix(in srgb, black calc((1 - var(--surface-contrast)) * 100%), var(--bg) calc(var(--surface-contrast) * 100%));
   --bg-input: color-mix(in srgb, var(--bg), white calc(var(--surface-contrast) * 100%));
   --bg-hover: color-mix(in srgb, var(--bg), white calc(var(--surface-contrast) * 300%));
+  --bg-active: color-mix(in srgb, var(--bg), #50c878 50%);
   background-color: var(--bg-primary);
 }
 
@@ -33,6 +34,7 @@
   --bg-secondary: color-mix(in srgb, white calc((1 - var(--surface-contrast)) * 100%), var(--bg) calc(var(--surface-contrast) * 100%));
   --bg-input: color-mix(in srgb, var(--bg), black calc(var(--surface-contrast) * 100%));
   --bg-hover: color-mix(in srgb, var(--bg), black calc(var(--surface-contrast) * 300%));
+  --bg-active: color-mix(in srgb, var(--bg), #50c878 35%);
   background-color: var(--bg-primary);
 }
 
@@ -72,6 +74,11 @@ button:hover,
 select:hover {
   background-color: var(--bg-hover);
   cursor: pointer;
+}
+
+button.active {
+  background: var(--bg-active);
+  font-weight: bold;
 }
 
 .input:focus {

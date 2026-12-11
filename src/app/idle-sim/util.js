@@ -143,24 +143,27 @@ export function createInitialDevState(data, serverTick) {
         claimed_quests: [...Object.keys(data.quests)],
         hiring: null,
         next_agent_id: 2,
-        agents: {
-            1: {
-                id: 1,
-                name: "Default",
-                level: 100,
-                xp: 0,
-                unspent_points: 0,
-                max_hp: START_HP + (100 - 1) * HP_PER_LEVEL,
-                work_efficiency: START_WE + (100 - 1) * WE_PER_LEVEL,
-                offense: new Array(7).fill(100),
-                hp: START_HP + (100 - 1) * HP_PER_LEVEL,
-                sp: MAX_SP,
-                statuses: [],
-                weapon: null,
-                armor: null,
-                gifts: [],
-            }
-        },
+        agents: Object.fromEntries(
+            Array.from({ length: 5 }, (x, i) => ([
+                i + 1,
+                {
+                    id: i + 1,
+                    name: `Default ${i + 1}`,
+                    level: 100,
+                    xp: 0,
+                    unspent_points: 0,
+                    max_hp: START_HP + (100 - 1) * HP_PER_LEVEL,
+                    work_efficiency: START_WE + (100 - 1) * WE_PER_LEVEL,
+                    offense: new Array(7).fill(100),
+                    hp: START_HP + (100 - 1) * HP_PER_LEVEL,
+                    sp: MAX_SP,
+                    statuses: [],
+                    weapon: null,
+                    armor: null,
+                    gifts: [],
+                }
+            ]))
+        ),
         subjects: Object.fromEntries(
             Object.entries(data.subjects).map(([id,]) => [id, { research_level: 0, research_xp: 0 }])
         ),

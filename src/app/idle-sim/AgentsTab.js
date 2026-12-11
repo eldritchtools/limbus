@@ -328,6 +328,7 @@ function AgentsScreen({ idleSim }) {
         agentsOrder
             .map(agentId => idleSim.state.agents[agentId])
             .filter(agent => {
+                if (!agent) return false;
                 const strs = [agent.name];
                 if (agent.group) strs.push(agent.group);
                 if (search.length > 0 && !checkFilterMatch(search, strs)) return false;

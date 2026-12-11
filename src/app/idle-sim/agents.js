@@ -110,5 +110,7 @@ export function dismissAgent(state, agentId) {
     const nextState = structuredClone(state);
     delete nextState.agents[agentId];
 
+    if(nextState.agentsOrder) nextState.agentsOrder = nextState.agentsOrder.filter(x => x !== String(agentId));
+
     return nextState;
 }

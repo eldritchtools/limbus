@@ -270,7 +270,7 @@ function generateExpeditionRewards(state, rewards, list = []) {
     }
 
     for (const drop of rewards.drops ?? []) {
-        if (Math.random() < drop.chance) {
+        if (!drop.chance || Math.random() < drop.chance) {
             list.push({ type: "drop", drop_type: drop.type, drop_id: drop.id });
         }
     }
