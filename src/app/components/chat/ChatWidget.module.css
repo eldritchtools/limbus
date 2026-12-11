@@ -39,7 +39,7 @@
     right: var(--chat-right, 20px);
 
     width: min(var(--chat-width, 360px), 90%);
-    height: min(var(--chat-height, 500px), 50%);
+    height: min(var(--chat-height, 500px), 90%);
 
     background: var(--bg-secondary);
     border-radius: 12px;

@@ -4,6 +4,7 @@ import ChatButton from "./ChatButton";
 import ChatEntries from "./ChatEntries";
 import ChatHeader from "./ChatHeader";
 import ChatInput from "./ChatInput";
+import ChatOnlineList from "./ChatOnlineList";
 import ChatRooms from "./ChatRooms";
 import styles from "./ChatWidget.module.css";
 import { useRealtime } from "../realtime/RealtimeProvider";
@@ -20,6 +21,7 @@ const GLOBAL_CHAT_ID = "global:lobby";
 
 export const CHAT_WIDGET_VIEWS = {
     CHAT: "chat",
+    ONLINE: "online",
     ROOMS: "rooms",
     SETTINGS: "settings"
 }
@@ -138,6 +140,7 @@ export default function ChatWidget({ username }) {
     const [expanded, setExpanded] = useState(false);
     const [activeRoomId, setActiveRoomId] = useState(GLOBAL_CHAT_ID);
     const [displayName, setDisplayName] = useLocalState("chatDisplayName", username ?? "Guest");
+    const [hidden, setHidden] = useLocalState("chatHidden", false);
     const [unavailable, setUnavailable] = useState(false);
     const clientId = useRealtimeClientId();
     const [resizeMode, setResizeMode] = useState(false);
@@ -211,7 +214,8 @@ export default function ChatWidget({ username }) {
             displayName: null,
             entries: [],
             userCount: 0,
-            usernames: new Set()
+            usernames: new Set(),
+            onlineList: new Set()
         }
     });
 
@@ -221,8 +225,9 @@ export default function ChatWidget({ username }) {
 
     function updateRoom(roomId, updater) {
         setRooms(previous => {
-            const room = {
-                ...(previous[roomId] ?? {
+            const room = previous[roomId] ?
+                structuredClone(previous[roomId]) :
+                {
                     id: roomId,
                     name: "",
                     subscriberId: null,
@@ -231,9 +236,9 @@ export default function ChatWidget({ username }) {
                     unread: 0,
                     entries: [],
                     userCount: 0,
-                    usernames: new Set()
-                })
-            };
+                    usernames: new Set(),
+                    onlineList: new Set()
+                }
 
             updater(room);
 
@@ -260,7 +265,7 @@ export default function ChatWidget({ username }) {
         if (unavailable || !clientId) return;
 
         if (getCustomizationValue("autoConnectGlobalChat")) {
-            joinChat(GLOBAL_CHAT_ID, { displayName });
+            joinChat(GLOBAL_CHAT_ID, { displayName, hidden });
         }
 
         const MAX_FAILURES = 3;
@@ -302,7 +307,7 @@ export default function ChatWidget({ username }) {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [clientId]);
 
-    const joinChat = useCallback(async (roomId, { name, displayName }) => {
+    const joinChat = useCallback(async (roomId, { name, displayName, hidden }) => {
         let subscriberId;
 
         if (displayName.trim().length === 0) return;
@@ -316,17 +321,25 @@ export default function ChatWidget({ username }) {
             subscriberId = await chat.mount(roomId, {
                 displayName,
                 clientId,
+                hidden,
                 handlers: {
                     history: payload => {
                         updateRoom(roomId, room => {
                             room.entries = [];
-                            room.usernames = new Set();
+                            room.usernames = new Set(
+                                payload.online_list.map(x => {
+                                    const parts = x.split(":");
+                                    if (parts.length > 1) return parts.slice(1).join(":");
+                                    else return null;
+                                }).filter(Boolean)
+                            );
                             if (roomId === GLOBAL_CHAT_ID)
                                 appendEntry("system", room,
                                     "End of history. Chat history contains the 50 most recent messages and is cleared when the server restarts for maintenance or updates."
                                 );
                             payload.history.forEach(x => appendEntry("message", room, x));
                             room.userCount = payload.user_count;
+                            room.onlineList = new Set(payload.online_list);
                         });
                     },
 
@@ -349,18 +362,27 @@ export default function ChatWidget({ username }) {
                     },
 
                     presence: message => {
+                        const parts = message.id.split(":");
+                        const username = parts.length > 1 ? parts.slice(1).join(":") : null;
+
                         updateRoom(roomId, room => {
                             room.userCount = message.user_count;
+
+                            if (message.type === "joined") {
+                                room.onlineList.add(message.id);
+                                if (username) room.usernames.add(username);
+                            } else {
+                                room.onlineList.delete(message.id);
+                            }
                         });
 
                         if (roomId !== activeRoomIdRef.current) return;
-                        addPresenceNotification(message.display_name, message.type);
+                        if (username) addPresenceNotification(username, message.type);
                     },
 
                     system: message => {
                         updateRoom(roomId, room => {
                             room.entries = [...room.entries];
-                            room.usernames = new Set(room.usernames);
                             appendEntry("system", room, message, nextEntryIdRef);
                         });
                     },
@@ -417,7 +439,7 @@ export default function ChatWidget({ username }) {
             const newRoom = room.getRoomData(roomId);
 
             if (newRoom.autoJoinChat) {
-                await joinChat(roomId, { name: newRoom.name, displayName: newRoom.displayName ?? displayName });
+                await joinChat(roomId, { name: newRoom.name, displayName: newRoom.displayName ?? displayName, hidden });
                 setExpanded(true);
             } else {
                 updateRoom(roomId, room => {
@@ -448,7 +470,7 @@ export default function ChatWidget({ username }) {
                 handleRemovedRoom(removedRoomId);
             }
         }
-    }, [room, rooms, joinChat, leaveChat, displayName, activeRoomId]);
+    }, [room, rooms, joinChat, leaveChat, displayName, hidden, activeRoomId]);
 
     function resetRoomUnread(roomId) {
         updateRoom(roomId, room => {
@@ -513,6 +535,7 @@ export default function ChatWidget({ username }) {
             view={view} rooms={rooms} activeRoom={activeRoom}
             onShowRooms={() => setView(CHAT_WIDGET_VIEWS.ROOMS)}
             onShowChat={() => { setView(CHAT_WIDGET_VIEWS.CHAT); resetRoomUnread(activeRoomId); }}
+            onShowOnline={() => setView(CHAT_WIDGET_VIEWS.ONLINE)}
             onShowSettings={() => setView(CHAT_WIDGET_VIEWS.SETTINGS)}
             onCollapse={() => setExpanded(false)}
             onLeaveChat={() => leaveChat(activeRoomId)}
@@ -535,7 +558,10 @@ export default function ChatWidget({ username }) {
                         }}
                     />
                 </> :
-                <WelcomeView displayName={displayName} setDisplayName={setDisplayName} roomId={activeRoomId} room={activeRoom} joinChat={joinChat} unavailable={unavailable} />
+                <WelcomeView
+                    displayName={displayName} setDisplayName={setDisplayName} roomId={activeRoomId} room={activeRoom}
+                    joinChat={joinChat} unavailable={unavailable} hidden={hidden} setHidden={setHidden}
+                />
         )}
 
         {view === CHAT_WIDGET_VIEWS.ROOMS && (
@@ -549,10 +575,14 @@ export default function ChatWidget({ username }) {
                 chatAlert={chatAlert} mentionAlert={mentionAlert}
             />
         )}
+
+        {view === CHAT_WIDGET_VIEWS.ONLINE &&
+            <ChatOnlineList rooms={rooms} activeRoomId={activeRoomId} />
+        }
     </div>
 }
 
-function WelcomeView({ displayName, setDisplayName, roomId, room, joinChat, unavailable }) {
+function WelcomeView({ displayName, setDisplayName, roomId, room, joinChat, unavailable, hidden, setHidden }) {
     return <div style={{ display: "flex", flexDirection: "column", gap: "5px", overflowY: "auto", overflowX: "hidden" }}>
         {roomId === GLOBAL_CHAT_ID ? <>
             <p style={{ margin: 0, textAlign: "center" }}>Welcome to Global Chat!</p>
@@ -572,7 +602,7 @@ function WelcomeView({ displayName, setDisplayName, roomId, room, joinChat, unav
             <ol style={{ margin: 0 }}>
                 <li>Be respectful.</li>
                 <li>Avoid spoilers.</li>
-                <li>Keep things relevant to Limbus.</li>
+                <li>Keep things relevant to Limbus or PM.</li>
                 <li>No spam.</li>
             </ol>
         </> : <>
@@ -590,13 +620,18 @@ function WelcomeView({ displayName, setDisplayName, roomId, room, joinChat, unav
                 onChange={e => setDisplayName(e.target.value)}
                 placeholder="Display name"
                 onKeyDown={e => {
-                    if (room.status === "disconnected" && e.key === 'Enter' && displayName.trim().length > 0) joinChat(roomId, { displayName })
+                    if (room.status === "disconnected" && e.key === 'Enter' && displayName.trim().length > 0) joinChat(roomId, { displayName, hidden })
                 }}
                 style={{ maxWidth: "50%" }}
             />
         </div>
 
-        <button onClick={() => joinChat(roomId, { displayName })} disabled={displayName.trim().length === 0 || room.status === "connecting"} >
+        <label style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "0.25rem" }}>
+            <input type="checkbox" checked={hidden} onChange={e => setHidden(e.target.checked)} />
+            <span>Join chat as Hidden</span>
+        </label>
+
+        <button onClick={() => joinChat(roomId, { displayName, hidden })} disabled={displayName.trim().length === 0 || room.status === "connecting"} >
             {room.status === "connecting" ?
                 "Connecting..." :
                 "Join Chat"

@@ -396,9 +396,9 @@ export default function EgosPage({ initEgos, compare }) {
                     </div>
                     <div />
                     <div style={{ display: "flex", alignItems: "center", gap: "0.1rem" }}>
-                        <button style={{ background: companyFilter === "include" ? "var(--bg-hover)" : null, padding: "0 2px", }}
+                        <button className={companyFilter === "include" ? "active" : null} style={{ padding: "0 2px" }}
                             onClick={() => handleSetCompanyFilter("include")} {...getGeneralTooltipProps("Include")}>✓</button>
-                        <button style={{ background: companyFilter === "exclude" ? "var(--bg-hover)" : null, padding: "0 2px" }}
+                        <button className={companyFilter === "exclude" ? "active" : null} style={{ padding: "0 2px" }}
                             onClick={() => handleSetCompanyFilter("exclude")} {...getGeneralTooltipProps("Exclude")}>−</button>
                         Company Filter
                     </div>
