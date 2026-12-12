@@ -100,6 +100,7 @@ function UserStatus() {
     }
 
     const refreshNotifs = async () => {
+        if(!user) return;
         fetchNotificationsWrapper(user.id, setNotifs, setUnreadNotifsCount, setFollows, setUnreadFollowsCount, true);
     }
 

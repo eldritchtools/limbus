@@ -203,7 +203,7 @@ export function ScheduleMenuSelector({ value, setValue, options }) {
 
 export function GearMenuSelector({ value, setValue, type, options, styleOverride = {} }) {
     const { isMobile } = useBreakpoint();
-    const lineWidth = isMobile ? 100 : 200;
+    const lineWidth = isMobile ? 80 : 160;
     const iconWidth = isMobile ? 24 : 32;
     const giftSize = isMobile ? 40 : 60;
 
@@ -211,7 +211,7 @@ export function GearMenuSelector({ value, setValue, type, options, styleOverride
         return <div key={option.id} className={styles.selectorItemInner}
             style={{
                 flexDirection: "row", alignItems: "center", justifyContent: "center",
-                border: "none", width: triggerItem || type === "gifts" ? `${giftSize}px` : `${lineWidth}px`
+                border: "none", width: type === "gifts" ? `${giftSize}px` : `${lineWidth}px`
             }}
             {...getIdleSimTooltipProps(type, option.id)}
         >
