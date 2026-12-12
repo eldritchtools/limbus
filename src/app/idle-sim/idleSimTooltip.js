@@ -26,7 +26,7 @@ function IdleSimTooltipContent({ idleSim, type, id }) {
             <StatTable data={effectiveStats} />
             {effectList.map((x, i) => <span key={i} style={{ alignSelf: "start" }}>{x}</span>)}
             {agent.statuses.length > 0 && (() => {
-                const str = constructStatusesString(idleSim.data, agent.statuses);
+                const str = constructStatusesString(idleSim, agent.statuses);
                 if (str.length > 0) return <span>Statuses: {str}</span>
                 return null;
             })()}
