@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 
 import { StatTable } from "./components";
 import { checkExpeditionUnlocked } from "./expeditions";
@@ -8,6 +8,7 @@ import styles from "./idleSim.module.css";
 import { getIdleSimTooltipProps } from "./idleSimTooltip";
 import { AgentMenuSelector } from "./selectors";
 import { isAgentOnExpedition, toCurrencyStr } from "./util";
+import { HorizontalDivider } from "../components/objects/Dividers";
 import DropdownButton from "../components/objects/DropdownButton";
 import { uiColors } from "../lib/colors";
 
@@ -56,7 +57,7 @@ function Item({ idleSim, tab }) {
         return [...exps];
     }, [idleSim.data, itemId, tab]);
 
-    return <>
+    return <React.Fragment key={itemId}>
         <div style={{ display: "flex", flexWrap: "wrap", gap: "1rem", justifyContent: "center" }}>
             <div className={styles.tile} style={{ position: "relative", flex: 1, minWidth: "320px", maxWidth: "380px", gap: "0.6rem" }}>
                 <button
@@ -259,10 +260,10 @@ function Item({ idleSim, tab }) {
                 </div>
             }
         </div>
-    </>
+    </React.Fragment>
 }
 
-function ItemsGrid({ idleSim, tab, items }) {
+function ItemsGrid({ idleSim, tab, items, handleSelectItem }) {
     return <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: "0.5rem", width: "100%" }}>
         {items.map(id => {
             const item = idleSim.data[tab][id];
@@ -273,7 +274,7 @@ function ItemsGrid({ idleSim, tab, items }) {
             return <div key={id}
                 className={styles.clickableTile}
                 style={{ position: "relative" }}
-                onClick={() => idleSim.updateUiState({ item: id })}
+                onClick={() => handleSelectItem(id)}
                 {...(unlocked ? getIdleSimTooltipProps(tab, id) : {})}
             >
                 {copies < limit &&
@@ -290,6 +291,7 @@ function ItemsGrid({ idleSim, tab, items }) {
 
 export default function InventoryTab({ idleSim }) {
     const setTab = tab => idleSim.updateUiState({ invTab: tab, item: null });
+    const selectedItemRef = useRef(null);
 
     const [filter, setFilter] = useState("all");
 
@@ -306,6 +308,14 @@ export default function InventoryTab({ idleSim }) {
             return [tab, Object.keys(idleSim.data[tab])];
     }, [idleSim.data, idleSim.state, idleSim.uiState, filter]);
 
+    const handleSelectItem = id => {
+        if (idleSim.uiState.item === id) idleSim.updateUiState({ item: null });
+        else {
+            idleSim.updateUiState({ item: id });
+            selectedItemRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+    }
+
     return <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "0.5rem", width: "100%", marginTop: "-1rem" }}>
         <div style={{ display: "flex", marginBottom: ".5rem", gap: "1rem" }}>
             <div className={`tab-header ${tab === "weapons" ? "active" : ""}`} onClick={() => setTab("weapons")}>Weapons</div>
@@ -313,17 +323,19 @@ export default function InventoryTab({ idleSim }) {
             <div className={`tab-header ${tab === "gifts" ? "active" : ""}`} onClick={() => setTab("gifts")}>Gifts</div>
         </div>
 
-        {idleSim.uiState.item ?
-            <Item idleSim={idleSim} tab={tab} /> :
-            <>
-                <div style={{ display: "flex", alignItems: "center", gap: "0.2rem" }}>
-                    Filter:
-                    <DropdownButton value={filter} setValue={setFilter}
-                        options={{ owned: "Owned", unowned: "Unowned", all: "All" }}
-                    />
-                </div>
-                <ItemsGrid idleSim={idleSim} tab={tab} items={items} />
-            </>
-        }
-    </div>;
+        {idleSim.uiState.item && <>
+            <div ref={selectedItemRef} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "0.5rem", width: "100%" }}>
+                <Item idleSim={idleSim} tab={tab} />
+            </div>
+            <HorizontalDivider />
+        </>}
+
+        <div style={{ display: "flex", alignItems: "center", gap: "0.2rem" }}>
+            Filter:
+            <DropdownButton value={filter} setValue={setFilter}
+                options={{ owned: "Owned", unowned: "Unowned", all: "All" }}
+            />
+        </div>
+        <ItemsGrid idleSim={idleSim} tab={tab} items={items} handleSelectItem={handleSelectItem} />
+    </div >;
 }

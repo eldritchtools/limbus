@@ -1,12 +1,12 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 
 import { StatTable } from "./components";
-import { OUTCOMES } from "./constants";
 import { checkExpeditionUnlocked } from "./expeditions";
 import { gearTypeToText, getSubjectGearUnlocks } from "./gear";
 import { EnemySprite } from "./icons";
 import styles from "./idleSim.module.css";
 import { researchXpToNext } from "./util";
+import { HorizontalDivider } from "../components/objects/Dividers";
 import DropdownButton from "../components/objects/DropdownButton";
 import { getGeneralTooltipProps } from "../components/tooltips/GeneralTooltip";
 import { uiColors } from "../lib/colors";
@@ -35,7 +35,7 @@ function Subject({ idleSim }) {
         ? (subjectState.research_level >= subjectData.max_level ? 100 : Math.min(100, Math.round((subjectState.research_xp / xpToNext) * 100)))
         : 0;
 
-    return <>
+    return <React.Fragment key={subjectId}>
         <div style={{ display: "flex", flexWrap: "wrap", gap: "1rem", justifyContent: "center" }}>
             <div className={styles.tile} style={{ position: "relative", flex: 1, minWidth: "320px", maxWidth: "380px", gap: "0.6rem" }}>
                 <button
@@ -140,15 +140,15 @@ function Subject({ idleSim }) {
                 }
             </div>
         }
-    </>
+    </React.Fragment>
 }
 
-function SubjectsGrid({ idleSim, subjectsList }) {
+function SubjectsGrid({ idleSim, subjectsList, handleSelectSubject }) {
     return <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: "0.5rem", width: "100%" }}>
         {subjectsList.map(id => {
             const subject = idleSim.data.subjects[id];
             const owned = id in idleSim.state.subjects;
-            return <div key={id} className={styles.clickableTile} onClick={() => idleSim.updateUiState({ subject: id })}>
+            return <div key={id} className={styles.clickableTile} onClick={() => handleSelectSubject(id)}>
                 <EnemySprite width={150} height={150} src={subject.src} style={{ filter: owned ? "" : "brightness(0)" }} />
                 <span style={{ fontWeight: "bold", fontSize: "1.2rem", textAlign: "center" }}>{owned ? subject.name : "???"}</span>
             </div>
@@ -158,6 +158,7 @@ function SubjectsGrid({ idleSim, subjectsList }) {
 
 export default function SubjectsTab({ idleSim }) {
     const [filter, setFilter] = useState("all");
+    const selectedSubjectRef = useRef(null);
 
     const subjectsList = useMemo(() => {
         if (filter === "owned")
@@ -172,18 +173,28 @@ export default function SubjectsTab({ idleSim }) {
         return [];
     }, [idleSim, filter]);
 
-    return <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "0.5rem", width: "100%" }}>
-        {idleSim.uiState.subject ?
-            <Subject idleSim={idleSim} /> :
-            <>
-                <div style={{ display: "flex", alignItems: "center", gap: "0.2rem" }}>
-                    Filter:
-                    <DropdownButton value={filter} setValue={setFilter}
-                        options={{ owned: "Owned", unowned: "Unowned", all: "All" }}
-                    />
-                </div>
-                <SubjectsGrid idleSim={idleSim} subjectsList={subjectsList} />
-            </>
+    const handleSelectSubject = id => {
+        if (idleSim.uiState.subject === id) idleSim.updateUiState({ subject: null });
+        else {
+            idleSim.updateUiState({ subject: id });
+            selectedSubjectRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
         }
+    }
+
+    return <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "0.5rem", width: "100%" }}>
+        {idleSim.uiState.subject && <>
+            <div ref={selectedSubjectRef} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "0.5rem", width: "100%" }} >
+                <Subject idleSim={idleSim} />
+            </div>
+            <HorizontalDivider />
+        </>}
+
+        <div style={{ display: "flex", alignItems: "center", gap: "0.2rem" }}>
+            Filter:
+            <DropdownButton value={filter} setValue={setFilter}
+                options={{ owned: "Owned", unowned: "Unowned", all: "All" }}
+            />
+        </div>
+        <SubjectsGrid idleSim={idleSim} subjectsList={subjectsList} handleSelectSubject={handleSelectSubject} />
     </div>;
 }

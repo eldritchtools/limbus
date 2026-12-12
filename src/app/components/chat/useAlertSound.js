@@ -59,10 +59,15 @@ export const alerts = {
     "mouse_over_1": ["Mouse Over 1", 0.5],
     "mouse_over_2": ["Mouse Over 2", 0.5],
     "danteh": ["Danteh", 1],
+    "ding": ["Ding", 1],
     "don_alert": ["GWANLIJA NARI", 0.25],
+    "gwanlija-nari-short": ["GWANLIJA NARI (short)", 0.25],
     "wh_alert": ["HE HE HA HA", 0.35],
     "ff_alert": ["AAAAAAA", 0.35],
     "dojabi": ["DOJABI", 0.5],
+    "oi-lucio": ["OI LUCIO", 0.75],
+    "cha-maganera": ["CHA MAGANERA", 0.5],
+    "iri-wara": ["IRI WARA", 0.5],
 }
 
 export const cds = {
@@ -72,5 +77,9 @@ export const cds = {
     "2s": 2000,
     "3s": 3000,
     "5s": 5000,
-    "10s": 10000
+    "10s": 10000,
+    "30s": 30000,
+    "1m": 60000,
+    "5m": 300000,
+    "10m": 600000
 }
