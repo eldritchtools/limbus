@@ -89,12 +89,19 @@ function modifierSum(modifiers, target) {
 export const alerts = {
     "none": ["None", 0],
     "turn_start": ["Turn Start", 0.25],
+    "coin": ["Coin", 0.4],
     "mouse_over_1": ["Mouse Over 1", 0.5],
     "mouse_over_2": ["Mouse Over 2", 0.5],
     "danteh": ["Danteh", 1],
+    "ding": ["Ding", 1],
     "don_alert": ["GWANLIJA NARI", 0.25],
+    "gwanlija-nari-short": ["GWANLIJA NARI (short)", 0.25],
     "wh_alert": ["HE HE HA HA", 0.35],
-    "ff_alert": ["AAAAAAA", 0.35]
+    "ff_alert": ["AAAAAAA", 0.35],
+    "dojabi": ["DOJABI", 0.5],
+    "oi-lucio": ["OI LUCIO", 0.75],
+    "cha-maganera": ["CHA MAGANERA", 0.5],
+    "iri-wara": ["IRI WARA", 0.5],
 }
 
 export function biasText(bias) {
