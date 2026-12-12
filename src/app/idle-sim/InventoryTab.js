@@ -11,7 +11,7 @@ import { isAgentOnExpedition, toCurrencyStr } from "./util";
 import DropdownButton from "../components/objects/DropdownButton";
 import { uiColors } from "../lib/colors";
 
-function Item({ idleSim, tab }) {
+function Item({ idleSim, tab, itemList }) {
     const itemId = idleSim.uiState.item;
     const itemData = idleSim.data[tab][itemId];
     const itemState = idleSim.state.inventory[tab][itemId] ?? 0;
@@ -56,7 +56,23 @@ function Item({ idleSim, tab }) {
         return [...exps];
     }, [idleSim.data, itemId, tab]);
 
-    return <>
+    const toPrev = () => {
+        const index = itemList.indexOf(itemId);
+        const newIndex = index === 0 ? itemList.length - 1 : index - 1;
+        idleSim.updateUiState({ item: itemList[newIndex] });
+    }
+
+    const toNext = () => {
+        const index = itemList.indexOf(itemId);
+        const newIndex = index === itemList.length - 1 ? 0 : index + 1;
+        idleSim.updateUiState({ item: itemList[newIndex] });
+    }
+
+    return <React.Fragment key={itemId}>
+        <div style={{ display: "flex", gap: "1rem" }}>
+            <button onClick={toPrev}>◀</button>
+            <button onClick={toNext}>▶</button>
+        </div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: "1rem", justifyContent: "center" }}>
             <div className={styles.tile} style={{ position: "relative", flex: 1, minWidth: "320px", maxWidth: "380px", gap: "0.6rem" }}>
                 <button
@@ -259,7 +275,7 @@ function Item({ idleSim, tab }) {
                 </div>
             }
         </div>
-    </>
+    </React.Fragment>
 }
 
 function ItemsGrid({ idleSim, tab, items }) {
@@ -314,7 +330,7 @@ export default function InventoryTab({ idleSim }) {
         </div>
 
         {idleSim.uiState.item ?
-            <Item idleSim={idleSim} tab={tab} /> :
+            <Item idleSim={idleSim} tab={tab} itemList={items} /> :
             <>
                 <div style={{ display: "flex", alignItems: "center", gap: "0.2rem" }}>
                     Filter:
