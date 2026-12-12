@@ -21,7 +21,7 @@ function getSource(data, state, subjectId) {
     return null;
 }
 
-function Subject({ idleSim }) {
+function Subject({ idleSim, subjectsList }) {
     const subjectId = idleSim.uiState.subject;
     const subjectData = idleSim.data.subjects[subjectId];
     const subjectState = idleSim.state.subjects[subjectId];
@@ -35,7 +35,23 @@ function Subject({ idleSim }) {
         ? (subjectState.research_level >= subjectData.max_level ? 100 : Math.min(100, Math.round((subjectState.research_xp / xpToNext) * 100)))
         : 0;
 
-    return <>
+    const toPrev = () => {
+        const index = subjectsList.indexOf(subjectId);
+        const newIndex = index === 0 ? subjectsList.length - 1 : index - 1;
+        idleSim.updateUiState({ subject: subjectsList[newIndex] });
+    }
+
+    const toNext = () => {
+        const index = subjectsList.indexOf(subjectId);
+        const newIndex = index === subjectsList.length - 1 ? 0 : index + 1;
+        idleSim.updateUiState({ subject: subjectsList[newIndex] });
+    }
+
+    return <React.Fragment key={subjectId}>
+        <div style={{ display: "flex", gap: "1rem" }}>
+            <button onClick={toPrev}>◀</button>
+            <button onClick={toNext}>▶</button>
+        </div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: "1rem", justifyContent: "center" }}>
             <div className={styles.tile} style={{ position: "relative", flex: 1, minWidth: "320px", maxWidth: "380px", gap: "0.6rem" }}>
                 <button
@@ -140,7 +156,7 @@ function Subject({ idleSim }) {
                 }
             </div>
         }
-    </>
+    </React.Fragment>
 }
 
 function SubjectsGrid({ idleSim, subjectsList }) {
@@ -174,7 +190,7 @@ export default function SubjectsTab({ idleSim }) {
 
     return <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "0.5rem", width: "100%" }}>
         {idleSim.uiState.subject ?
-            <Subject idleSim={idleSim} /> :
+            <Subject idleSim={idleSim} subjectsList={subjectsList} /> :
             <>
                 <div style={{ display: "flex", alignItems: "center", gap: "0.2rem" }}>
                     Filter:

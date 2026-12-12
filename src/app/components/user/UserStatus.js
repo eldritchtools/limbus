@@ -12,37 +12,45 @@ import Follow from "../objects/Follow";
 import Notification from "../objects/Notification";
 
 import { useAuth } from "@/app/database/authProvider";
+import { getLocalStore } from "@/app/database/localDB";
 import { getNotificationBellData, setAllNotificationsRead } from "@/app/database/notifications";
 import { markAllThreadsRead } from "@/app/database/threads";
 import { uiColors } from "@/app/lib/colors";
 import useLocalState from "@/app/lib/useLocalState";
 
-let lastFetchTime = 0;
-let inFlight = null;
-
 const REFRESH_MS = 5 * 60 * 1000;
 
-async function fetchNotifications(userId, setNotifs, setUnreadNotifsCount, setFollows, setUnreadFollowsCount) {
-    const now = Date.now();
-    if (now - lastFetchTime < REFRESH_MS) return;
-    if (inFlight) return inFlight;
+async function fetchNotifications(userId, setNotifs, setUnreadNotifsCount, setFollows, setUnreadFollowsCount, force) {
+    const notificationsCache = getLocalStore("notifications");
+    const cached = await notificationsCache.get(userId);
 
-    inFlight = (async () => {
-        try {
-            const { notifications, unread_notifications_count, following, unread_following_count } = await getNotificationBellData(userId);
+    if (!force && cached && Date.now() - cached.timestamp < REFRESH_MS) {
+        setNotifs(cached.notifications);
+        setUnreadNotifsCount(cached.unread_notifications_count);
+        setFollows(cached.following);
+        setUnreadFollowsCount(cached.unread_following_count);
+        return;
+    }
 
-            setNotifs(notifications);
-            setUnreadNotifsCount(unread_notifications_count);
-            setFollows(following);
-            setUnreadFollowsCount(unread_following_count);
+    const data = await getNotificationBellData(userId);
 
-            lastFetchTime = Date.now();
-        } finally {
-            inFlight = null;
-        }
-    })();
+    await notificationsCache.save({ id: userId, timestamp: Date.now(), ...data });
 
-    return inFlight;
+    setNotifs(data.notifications);
+    setUnreadNotifsCount(data.unread_notifications_count);
+    setFollows(data.following);
+    setUnreadFollowsCount(data.unread_following_count);
+}
+
+async function fetchNotificationsWrapper(userId, setNotifs, setUnreadNotifsCount, setFollows, setUnreadFollowsCount, force = false) {
+    if (!navigator.locks) {
+        await fetchNotifications(userId, setNotifs, setUnreadNotifsCount, setFollows, setUnreadFollowsCount, force);
+        return;
+    }
+
+    await navigator.locks.request(`notification-fetch-${userId}`, async () => {
+        await fetchNotifications(userId, setNotifs, setUnreadNotifsCount, setFollows, setUnreadFollowsCount, force);
+    });
 }
 
 function UserStatus() {
@@ -91,22 +99,28 @@ function UserStatus() {
         setUnreadFollowsCount(0);
     }
 
+    const refreshNotifs = async () => {
+        fetchNotificationsWrapper(user.id, setNotifs, setUnreadNotifsCount, setFollows, setUnreadFollowsCount, true);
+    }
+
     useEffect(() => {
         if (!user) return;
 
-        fetchNotifications(user.id, setNotifs, setUnreadNotifsCount, setFollows, setUnreadFollowsCount);
+        fetchNotificationsWrapper(user.id, setNotifs, setUnreadNotifsCount, setFollows, setUnreadFollowsCount);
 
         const onVisible = () => {
             if (document.visibilityState === "visible") {
-                fetchNotifications(user.id, setNotifs, setUnreadNotifsCount, setFollows, setUnreadFollowsCount);
+                fetchNotificationsWrapper(user.id, setNotifs, setUnreadNotifsCount, setFollows, setUnreadFollowsCount);
             }
         };
 
         document.addEventListener("visibilitychange", onVisible);
 
         const interval = setInterval(() => {
-            fetchNotifications(user.id, setNotifs, setUnreadNotifsCount, setFollows, setUnreadFollowsCount);
-        }, 5 * 60 * 1000);
+            if (document.visibilityState === "visible") {
+                fetchNotificationsWrapper(user.id, setNotifs, setUnreadNotifsCount, setFollows, setUnreadFollowsCount);
+            }
+        }, REFRESH_MS);
 
         return () => {
             document.removeEventListener("visibilitychange", onVisible);
@@ -177,7 +191,8 @@ function UserStatus() {
                                     <div style={{ borderTop: "1px solid #444", padding: "8px", textAlign: "center" }}>
                                         <NoPrefetchLink href="/notifications" className="text-link" style={{ textDecoration: "none", fontSize: "0.8rem" }}>View all notifications</NoPrefetchLink>
                                     </div>
-                                    <div style={{ borderTop: "1px solid #444", padding: "8px", textAlign: "center" }}>
+                                    <div style={{ borderTop: "1px solid #444", padding: "8px", textAlign: "center", display: "flex", justifyContent: "space-between" }}>
+                                        <div />
                                         <button
                                             className="text-link"
                                             style={{ border: "none", padding: 0, margin: 0, fontSize: "0.8rem", background: "none" }}
@@ -185,6 +200,14 @@ function UserStatus() {
                                         >
                                             Mark all read
                                         </button>
+                                        <button
+                                            className="text-link"
+                                            style={{ border: "none", padding: 0, margin: 0, fontSize: "0.8rem", background: "none" }}
+                                            onClick={refreshNotifs}
+                                        >
+                                            Refresh
+                                        </button>
+                                        <div />
                                     </div>
                                 </div> : null}
                         </div>

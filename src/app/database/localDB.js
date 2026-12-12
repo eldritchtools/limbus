@@ -10,7 +10,7 @@ const singleStores = ["achievements", "companies"];
 const unsyncedStores = [
     "keywordSolver", "teamSolver", "teamRandomizer", "trainingCalc", "siteCustomization", 
     "mdPlanTracking", "universalTracking", "giftsTracking", "teamDraft", "dailyQuizzes", 
-    "guessers", "clashBattle", "idleSim", "lunacyCalc", "schemaAchievements"
+    "guessers", "clashBattle", "idleSim", "lunacyCalc", "schemaAchievements", "notifications"
 ];
 
 db.version(1).stores(
