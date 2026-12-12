@@ -143,7 +143,7 @@ function DepartmentScreen({ idleSim, freeAgents, freeSubjects, handleAssignAgent
                             {getAgentGearEffectList(idleSim.data, agent).map((x, i) => <span key={i}>{x}</span>)}
                         </div>
                         {agent.statuses.length > 0 && (() => {
-                            const str = constructStatusesString(idleSim.data, agent.statuses);
+                            const str = constructStatusesString(idleSim, agent.statuses);
                             if (str.length > 0) return <span>Statuses: {str}</span>
                             return null;
                         })()}

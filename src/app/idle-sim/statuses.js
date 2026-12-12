@@ -185,9 +185,9 @@ export function resolveSubjectTickEndStatuses(data, state, subjects) {
     }
 }
 
-export function constructStatusesString(data, statuses) {
+export function constructStatusesString(idleSim, statuses) {
     return statuses.map(x => {
-        const st = data.statuses[x.id];
+        const st = idleSim.data.statuses[x.id];
         if (!st) return null;
         return `${st.name}${x.value ? ` (${x.value})` : ""}${x.until ? ` (${x.until - idleSim.state.game_tick + 1} turns)` : ""}`
     }).filter(Boolean).join(", ");
