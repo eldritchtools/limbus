@@ -79,11 +79,11 @@ const WORK_STAT_EFFECTS = {
         stats.offense[getAffinityIndex(effect.affinity)] += effect.value;
     },
     offense_per_status: (data, state, effect, stats) => {
-        const statusValue = state.subjectState.statuses.find(st => st.id === effect.id)?.value ?? 0;
+        const statusValue = (state.subjectState.statuses ?? []).find(st => st.id === effect.id)?.value ?? 0;
         stats.offense[getAffinityIndex(effect.affinity)] += statusValue * effect.valuePer;
     },
     sp_cost_per_status: (data, state, effect, stats) => {
-        const statusValue = state.subjectState.statuses.find(st => st.id === effect.id)?.value ?? 0;
+        const statusValue = (state.subjectState.statuses ?? []).find(st => st.id === effect.id)?.value ?? 0;
         stats.sp_cost += statusValue * effect.valuePer;
     },
     "S-A9_offense": (data, state, effect, stats) => {
