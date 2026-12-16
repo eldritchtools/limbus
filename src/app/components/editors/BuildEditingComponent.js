@@ -267,7 +267,7 @@ export default function BuildEditingComponent({
                             <NumberInputWithButtons value={build.activeSinners} setValue={build.setActiveSinners} min={1} max={12} />
                         </div>
                         <div>
-                            <button onClick={() => setDeploymentOrder(_ => [])}>Reset Order</button>
+                            <button onClick={() => build.setDeploymentOrder(_ => [])}>Reset Order</button>
                             <button onClick={
                                 () => openSelectDeploymentModal({
                                     initialActive: build.deploymentOrder,

@@ -142,7 +142,7 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
-CREATE OR REPLACE FUNCTION search_community_assets_v3(
+CREATE OR REPLACE FUNCTION search_community_assets_v4(
   p_query TEXT,
   p_type community_asset_type DEFAULT NULL,
   p_include_keywords BOOLEAN DEFAULT FALSE,
@@ -182,6 +182,11 @@ BEGIN
       a.search_vector @@ q_any
       OR a.prefix ILIKE p_query || '%'
       OR a.prefix ILIKE '%' || p_query || '%'
+      OR EXISTS (
+        SELECT 1
+        FROM regexp_split_to_table(p_query, '\s+') AS term
+        WHERE term <> '' AND a.keywords ILIKE '%' || term || '%'
+      )
     )
     AND NOT a.is_deleted
     AND (p_type IS NULL OR a.type = p_type)
@@ -193,8 +198,13 @@ BEGIN
         WHEN a.prefix ILIKE '%' || p_query || '%' THEN 0.3
         ELSE 0
       END
-      + ts_rank(a.search_vector, q)
+      + ts_rank(a.search_vector, q_any)
     ) DESC
   LIMIT p_limit;
 END;
 $$ LANGUAGE plpgsql;
+
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
+
+CREATE INDEX community_assets_keywords_trgm_idx
+ON community_assets USING GIN (keywords gin_trgm_ops);
