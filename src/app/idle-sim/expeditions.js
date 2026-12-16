@@ -49,23 +49,28 @@ export function expeditionRequirementsText(data, state, expeditionId) {
     }).filter(Boolean);
 }
 
-export function startExpedition(data, state, expeditionId, agentIds) {
+function startExpeditionCheck(data, state, expeditionId, agentIds) {
     const expedition = data.expeditions[expeditionId];
-    if (!expedition || !Array.isArray(agentIds)) return null;
-    if (agentIds.length < 1 || agentIds.length > MAX_EXPEDITION_AGENTS) return null;
-    if (new Set(agentIds).size !== agentIds.length) return null;
+    if (!expedition || !Array.isArray(agentIds)) return false;
+    if (agentIds.length < 1 || agentIds.length > MAX_EXPEDITION_AGENTS) return false;
+    if (new Set(agentIds).size !== agentIds.length) return false;
     const cost = getExpeditionCost(expedition, agentIds.length);
-    if (state.currency < cost) return null;
+    if (state.currency < cost) return false;
 
     for (const agentId of agentIds) {
         const agent = state.agents[agentId];
-        if (!agent || !canWork(agent) || isAgentOnExpedition(state, agentId)) return null;
-        if (state.departments.some(department => department.agent_ids.includes(agentId))) return null;
+        if (!agent || !canWork(agent) || isAgentOnExpedition(state, agentId)) return false;
+        if (state.departments.some(department => department.agent_ids.includes(agentId))) return false;
     }
+    return true;
+}
 
-    const nextState = structuredClone(state);
-    nextState.currency -= cost;
-    nextState.expeditions.push({
+function startExpedition(data, state, expeditionId, agentIds, auto) {
+    const expedition = data.expeditions[expeditionId];
+    const cost = getExpeditionCost(expedition, agentIds.length);
+    
+    state.currency -= cost;
+    state.expeditions.push({
         id: state.next_expedition_id,
         expedition_id: expeditionId,
         agent_ids: [...agentIds],
@@ -74,8 +79,40 @@ export function startExpedition(data, state, expeditionId, agentIds) {
         enemy_state: constructEnemyState(data, expeditionId, 0),
         ticks: 0,
     });
-    nextState.next_expedition_id += 1;
 
+    if (auto && auto.automate) {
+        const autoExpeditions = state.auto_expeditions ?? [];
+        autoExpeditions.push({
+            id: state.next_expedition_id,
+            expedition_id: expeditionId,
+            agent_ids: agentIds,
+            min_hp: auto.minHP,
+            min_sp: auto.minSP,
+            min_currency: auto.minCurrency
+        });
+        state.auto_expeditions = autoExpeditions;
+    }
+
+    state.next_expedition_id += 1;
+}
+
+export function startExpeditionAuto(data, state, expeditionId, agentIds) {
+    if (!startExpeditionCheck(data, state, expeditionId, agentIds)) return state;
+
+    startExpedition(data, state, expeditionId, agentIds);
+}
+
+export function startExpeditionManual(data, state, expeditionId, agentIds, auto) {
+    if (!startExpeditionCheck(data, state, expeditionId, agentIds)) return null;
+
+    const nextState = structuredClone(state);
+    startExpedition(data, nextState, expeditionId, agentIds, auto);
+    return nextState;
+}
+
+export function removeAutoExpedition(state, autoId) {
+    const nextState = structuredClone(state);
+    nextState.auto_expeditions = nextState.auto_expeditions.filter(ex => ex.id !== autoId);
     return nextState;
 }
 

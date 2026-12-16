@@ -7,7 +7,7 @@ import {
 import { resolveAgentPreDamageStatEffects, resolveGearDamageEffects, resolveGearExpeditionEffects, resolveGearWorkEffects } from "./effects";
 import { resolveEnemyDamageStatEffects, resolveEnemyDamageEffects, resolveEnemyTickEndEffects, resolveEnemyPreDeathEffects } from "./enemies";
 import { getEligibleEventOptions } from "./events";
-import { constructEnemyState } from "./expeditions";
+import { constructEnemyState, startExpeditionAuto } from "./expeditions";
 import { getAgentEffectiveStats, } from "./gear";
 import { getSetting } from "./settings";
 import { resolveDamageStatStatuses, resolveDamageStatuses, resolveEnemyTickEndStatuses, resolveSubjectTickEndStatuses, resolveTickEndStatuses } from "./statuses";
@@ -394,6 +394,19 @@ function finishTick(state, tick, report) {
     for (const agent of dead) removeAgent(state, agent, report);
 }
 
+function dispatchAutoExpeditions(data, state) {
+    return (state.auto_expeditions ?? []).forEach(auto => {
+        const agents = auto.agent_ids.map(id => state.agents[id]);
+
+        if(agents.filter(Boolean).length !== agents.length) return;
+        if(agents.filter(agent => (100 * agent.hp / agent.max_hp) < auto.min_hp - 1e-7).length > 0) return;
+        if(agents.filter(agent => agent.sp < auto.min_sp).length > 0) return;
+        if(state.currency < auto.min_currency) return;
+
+        startExpeditionAuto(data, state, auto.expedition_id, auto.agent_ids);
+    }, state);
+}
+
 function runTick(data, state) {
     const tick = state.game_tick;
     const report = { tick, entries: [], events: [] };
@@ -412,6 +425,8 @@ function runTick(data, state) {
     finishTick(state, tick, report);
 
     recoverAgents(state, tick + 1, report);
+
+    dispatchAutoExpeditions(data, state);
 
     state.reports.push(report);
     if (state.reports.length > MAX_REPORTS) {

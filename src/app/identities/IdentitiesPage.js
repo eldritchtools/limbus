@@ -17,6 +17,7 @@ import DropdownButton from "../components/objects/DropdownButton";
 import PageHeader from "../components/pageTemplates/PageHeader";
 import { FactionDropdownSelector } from "../components/selectors/FactionSelectors";
 import IconsSelector from "../components/selectors/IconsSelector";
+import { MechanicDropdownSelector } from "../components/selectors/MechanicSelectors";
 import { SeasonDropdownSelector } from "../components/selectors/SeasonSelectors";
 import { StatusDropdownSelector } from "../components/selectors/StatusSelectors";
 import ProcessedText from "../components/texts/ProcessedText";
@@ -97,7 +98,7 @@ function IdentityList({
     initIdentities, identities, identitiesLoading,
     searchString, filters, displayType,
     separateSinners, strictFiltering, companyFilter,
-    selectedStatuses, selectedFactionTags, selectedSeasons,
+    selectedStatuses, selectedFactionTags, selectedSeasons, selectedMechanics,
     compareMode
 }) {
     const [altNames, altNamesLoading] = useData("alt_names");
@@ -113,9 +114,10 @@ function IdentityList({
         selectedStatuses.length === 0 &&
         selectedFactionTags.length === 0 &&
         selectedSeasons.length === 0 &&
+        selectedMechanics.length === 0 &&
         !companyFilter
     ),
-        [searchString, filters, separateSinners, compareMode, selectedStatuses, selectedFactionTags, selectedSeasons, companyFilter]
+        [searchString, filters, separateSinners, compareMode, selectedStatuses, selectedFactionTags, selectedSeasons, selectedMechanics, companyFilter]
     )
 
     useEffect(() => {
@@ -145,6 +147,7 @@ function IdentityList({
         if (selectedStatuses.length > 0) selectedStatuses.forEach(x => combinedFilters.push(["statusFull", x]));
         if (selectedFactionTags.length > 0) selectedFactionTags.forEach(x => combinedFilters.push(["tag", x]));
         if (selectedSeasons.length > 0) selectedSeasons.forEach(x => combinedFilters.push(["season", x]));
+        if (selectedMechanics.length > 0) selectedMechanics.forEach(x => combinedFilters.push(["mechanic", x]));
 
         return filterByFilters(
             "identity",
@@ -165,7 +168,7 @@ function IdentityList({
         [
             initState, initIdentities, identities, identitiesLoading,
             searchString, filters, company, companyFilter,
-            selectedStatuses, selectedFactionTags, selectedSeasons,
+            selectedStatuses, selectedFactionTags, selectedSeasons, selectedMechanics,
             strictFiltering, altNames, altNamesLoading
         ]);
 
@@ -283,24 +286,29 @@ export default function IdentitiesPage({ initIdentities, compare }) {
     const [factionTagsExcluding, setFactionTagsExcluding] = useState(false);
     const [selectedSeasons, setSelectedSeasons] = useState([]);
     const [seasonsExcluding, setSeasonsExcluding] = useState(false);
+    const [selectedMechanics, setSelectedMechanics] = useState([]);
+    const [mechanicsExcluding, setMechanicsExcluding] = useState(false);
 
-    const [statusOptions, tagOptions, seasonOptions] = useMemo(() => {
+    const [statusOptions, tagOptions, seasonOptions, mechanicOptions] = useMemo(() => {
         if (identitiesLoading) return [[], [], []];
         const statusList = new Set();
         const tagList = new Set();
         const seasonList = new Set();
         seasonList.add(9100);
+        const mechanicList = new Set();
 
         Object.entries(identities).forEach(([_id, identity]) => {
             identity.statuses.forEach(status => statusList.add(status));
             identity.tags.forEach(tag => tagList.add(tag));
             seasonList.add(identity.season);
+            (identity.mechTags ?? []).forEach(tag => mechanicList.add(tag));
         });
 
         return [
             [...statusList],
             [...tagList],
-            [...seasonList]
+            [...seasonList],
+            [...mechanicList]
         ]
     }, [identities, identitiesLoading]);
 
@@ -374,6 +382,22 @@ export default function IdentitiesPage({ initIdentities, compare }) {
                         isMulti={true}
                         excludeMode={seasonsExcluding}
                     />
+                    <div style={{ display: "flex", flexDirection: "column", alignItems: "end", textAlign: "end", gap: "0.2rem" }}>
+                        <div {...getGeneralTooltipProps("includeExclude")} className="hover-text">Filter Mechanics:</div>
+                        <div
+                            className={`toggle-text ${mechanicsExcluding ? "red" : "green"}`}
+                            onClick={() => setMechanicsExcluding(p => !p)}
+                        >
+                            {mechanicsExcluding ? "Exclude" : "Include"}
+                        </div>
+                    </div>
+                    <MechanicDropdownSelector
+                        selected={selectedMechanics}
+                        setSelected={setSelectedMechanics}
+                        options={mechanicOptions}
+                        isMulti={true}
+                        excludeMode={mechanicsExcluding}
+                    />
                     <div style={{ display: "flex", alignItems: "center", justifyContent: "end" }}>
                         <span className="hover-text" {...getGeneralTooltipProps("Additional details like skills and passives can be viewed on the Cards and Full Details display types by turning on Advanced Compare Mode and changing the compare target.")}>Display Type:</span>
                     </div>
@@ -437,6 +461,7 @@ export default function IdentitiesPage({ initIdentities, compare }) {
             selectedStatuses={selectedStatuses}
             selectedFactionTags={selectedFactionTags}
             selectedSeasons={selectedSeasons}
+            selectedMechanics={selectedMechanics}
             compareMode={compareMode}
         />
     </>;
