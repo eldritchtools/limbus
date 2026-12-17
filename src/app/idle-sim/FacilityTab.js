@@ -297,8 +297,6 @@ export default function FacilityTab({ idleSim }) {
         });
 
         idleSim.state.expeditions.forEach(exp => exp.agent_ids.forEach(id => assignedAgents.add(id)));
-        idleSim.state.finished_expeditions.forEach(exp => exp.agent_ids.forEach(id => assignedAgents.add(id)));
-        idleSim.state.pending_events.forEach(ev => ev.agent_ids.forEach(id => assignedAgents.add(id)));
 
         return [
             Object.keys(idleSim.state.agents).filter(id => !assignedAgents.has(Number(id))).map(id => idleSim.state.agents[id]),

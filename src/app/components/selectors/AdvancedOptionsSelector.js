@@ -1,4 +1,5 @@
 import { FactionDropdownSelector } from "./FactionSelectors";
+import { MechanicDropdownSelector } from "./MechanicSelectors";
 import { SeasonDropdownSelector } from "./SeasonSelectors";
 import Icon from "../icons/Icon";
 import KeywordIcon from "../icons/KeywordIcon";
@@ -29,7 +30,8 @@ const advancedOptionTypes = {
 }
 
 const identityAdvancedOptionTypes = {
-    "faction": "Faction Filter"
+    "faction": "Faction Filter",
+    "mechanic": "Mechanic Filter"
 }
 
 const announcerAdvancedOptionTypes = {
@@ -150,7 +152,7 @@ const optionsMapping = {
     "none": allOptionTypes
 }
 
-function AdvancedOption({ mode, type, param, affinity, order, cond, value, faction, season, setOptionParam, removeOption, noCompany }) {
+function AdvancedOption({ mode, type, param, affinity, order, cond, value, faction, season, mechanic, setOptionParam, removeOption, noCompany }) {
     const options = optionsMapping[mode];
 
     const finalOptions = noCompany ? 
@@ -229,6 +231,15 @@ function AdvancedOption({ mode, type, param, affinity, order, cond, value, facti
         </div>
     }
 
+    if (type === "mechanic") {
+        return <div style={advancedOptionStyle}>
+            {typeDropdown}
+            <span style={{ fontWeight: "bold" }}>:</span>
+            <MechanicDropdownSelector selected={mechanic} setSelected={x => setOptionParam("mechanic", x)} styles={selectStyleSmall} />
+            {remButton}
+        </div>
+    }
+
     return <div style={advancedOptionStyle}>
         {typeDropdown}
         {remButton}
@@ -272,6 +283,7 @@ export function getFilterSortAdvancedOptionsData(mode, advancedOptions) {
     const addedFilters = advancedOptions.reduce((f, opt) => {
         if (opt.type === "faction" && opt.faction !== undefined && opt.faction !== null) f.push(["tag", opt.faction]);
         if (opt.type === "season" && opt.season !== undefined && opt.season !== null) f.push(["season", opt.season]);
+        if (opt.type === "mechanic" && opt.mechanic !== undefined && opt.mechanic !== null) f.push(["mechanic", opt.mechanic]);
         return f
     }, []);
 

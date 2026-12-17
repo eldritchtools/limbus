@@ -6,7 +6,7 @@ import { uiColors } from "../lib/colors";
 import { ASSETS_ROOT } from "../paths";
 import { canWork } from "./agents";
 import { StatTable } from "./components";
-import { MAX_EXPEDITION_AGENTS } from "./constants";
+import { MAX_EXPEDITION_AGENTS, MAX_SP } from "./constants";
 import { eventEffectToText, eventOptionConditionText } from "./events";
 import { checkExpeditionUnlocked, expeditionRequirementsText, getExpeditionCost, rewardToText } from "./expeditions";
 import { getAgentEffectiveStats, getAgentGearEffectList, getEquippedCopies, getOwnedCopies } from "./gear";
@@ -16,6 +16,7 @@ import { getIdleSimTooltipProps } from "./idleSimTooltip";
 import { AgentMenuSelector, GearMenuSelector } from "./selectors";
 import { formatSp, toCurrencyStr } from "./util";
 import KeywordIcon from "../components/icons/KeywordIcon";
+import NumberInput from "../components/objects/NumberInput";
 import { getGeneralTooltipProps } from "../components/tooltips/GeneralTooltip";
 
 const overlayTextStyle = { color: "#ddd", textShadow: "0 0 4px #000, 0 0 12px #000, 2px 2px 4px #000, -2px -2px 4px #000" };
@@ -298,6 +299,11 @@ function ExpeditionPrepScreen({ idleSim, expeditionId, onBack }) {
     const canDispatch = canAfford && chosenAgents.length > 0 && chosenAgents.length <= MAX_EXPEDITION_AGENTS;
     const isFirstClear = !idleSim.state.cleared_expeditions.includes(expeditionId);
 
+    const [automate, setAutomate] = useState(false);
+    const [autoHP, setAutoHP] = useState(100);
+    const [autoSP, setAutoSP] = useState(MAX_SP);
+    const [autoCurrency, setAutoCurrency] = useState(0);
+
     const toOpt = useCallback((type, id) => {
         if (!id) return null;
         return { id, ...idleSim.data[type][id] };
@@ -468,11 +474,56 @@ function ExpeditionPrepScreen({ idleSim, expeditionId, onBack }) {
             </div>
         </div>
 
+        <div className={styles.tile} style={{ width: "100%", flexDirection: "row", alignItems: "center", gap: "1rem", boxSizing: "border-box" }}>
+            <label style={{ display: "flex", gap: "0.2rem", alignItems: "center" }}>
+                <input type="checkbox" checked={automate} onChange={e => setAutomate(e.target.checked)} />
+                <span
+                    className="hover-text"
+                    {...getGeneralTooltipProps("Automatically dispatch this expedition whenever the selected agents are available.")}
+                    style={{ fontWeight: "bold", fontSize: "1.1rem" }}
+                >
+                    Automation
+                </span>
+            </label>
+
+            {automate && <>
+                <label style={{ display: "flex", gap: "0.2rem", alignItems: "center" }}>
+                    <NumberInput min={0} max={100} value={autoHP} onChange={x => setAutoHP(x)} style={{ width: "3ch", textAlign: "center" }} />
+                    <span
+                        className="hover-text"
+                        {...getGeneralTooltipProps("All selected agents need to have at least this HP percentage to be dispatched.")}
+                    >
+                        Min HP%
+                    </span>
+                </label>
+
+                <label style={{ display: "flex", gap: "0.2rem", alignItems: "center" }}>
+                    <NumberInput min={-45} max={45} value={autoSP} onChange={x => setAutoSP(x)} style={{ width: "3ch", textAlign: "center" }} />
+                    <span
+                        className="hover-text"
+                        {...getGeneralTooltipProps("All selected agents need to have at least this SP to be dispatched.")}
+                    >
+                        Min SP
+                    </span>
+                </label>
+
+                <label style={{ display: "flex", gap: "0.2rem", alignItems: "center" }}>
+                    <NumberInput min={0} value={autoCurrency} onChange={x => setAutoCurrency(x)} style={{ width: "8ch", textAlign: "center" }} />
+                    <span
+                        className="hover-text"
+                        {...getGeneralTooltipProps("The expedition will only be dispatched if you have at least this amount of Ahn. If set below the actual cost, the expedition will only be dispatched if you have enough Ahn.")}
+                    >
+                        Min Ahn
+                    </span>
+                </label>
+            </>}
+        </div>
+
         <div style={{ display: "flex", justifyContent: "flex-end", width: "100%" }}>
             <button
                 disabled={!canDispatch}
                 onClick={() => {
-                    idleSim.startExpedition(expeditionId, agents.filter(Boolean));
+                    idleSim.startExpedition(expeditionId, agents.filter(Boolean), { automate, minHP: autoHP, minSP: autoSP, minCurrency: autoCurrency });
                     idleSim.updateUiState({ dispatching: false, dispatchingId: null });
                 }}
                 style={{ fontWeight: "bold", cursor: canDispatch ? "pointer" : "not-allowed" }}
@@ -580,6 +631,46 @@ function OngoingExpeditionsScreen({ idleSim, onStartDispatch }) {
         {idleSim.state.expeditions.length > 0 && <>
             <span style={{ fontSize: "1.2rem", fontWeight: "bold", marginTop: "0.3rem" }}>Ongoing Expeditions</span>
             {idleSim.state.expeditions.map(expedition => <ExpeditionTileOngoing key={expedition.id} idleSim={idleSim} expedition={expedition} />)}
+        </>}
+
+        {(idleSim.state.auto_expeditions ?? []).length > 0 && <>
+            <span style={{ fontSize: "1.2rem", fontWeight: "bold", marginTop: "0.3rem" }}>Automated Expeditions</span>
+            <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "0.5rem", width: "100%" }}>
+                {idleSim.state.auto_expeditions.map(auto =>
+                    <div key={auto.id} className={styles.tile} style={{ gap: "0.2rem" }}>
+                        <span>{idleSim.data.expeditions[auto.expedition_id].name}</span>
+
+                        <div style={{ display: "flex", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: "1rem", width: "100%" }}>
+                            <span>Min HP: {auto.min_hp}%</span>
+                            <span>Min SP: {auto.min_sp}</span>
+                        </div>
+
+                        <span>Min Ahn: {auto.min_currency}</span>
+
+                        <div style={{ display: "flex", gap: "0.1rem" }}>
+                            {auto.agent_ids.map(id => {
+                                const agent = idleSim.state.agents[id];
+                                if (!agent)
+                                    return <div key={id} style={{ display: "flex", textAlign: "center", alignItems: "center", maxWidth: "60px" }}>
+                                        Invalid Agent
+                                    </div>
+
+                                return <div key={id} style={{ display: "flex", flexDirection: "column", alignItems: "center", maxWidth: "60px" }} {...getIdleSimTooltipProps("agent", id)}>
+                                    <AgentSprite agent={agent} width={60} height={105} />
+                                    <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "60px", fontSize: "0.8rem" }}>{agent.name}</span>
+                                </div>;
+                            })}
+                        </div>
+
+                        <button
+                            style={{ border: "none", cursor: "pointer", padding: "0 2px" }}
+                            onClick={() => idleSim.removeAutoExpedition(auto.id)}
+                        >
+                            Cancel Automation
+                        </button>
+                    </div>
+                )}
+            </div>
         </>}
     </div>;
 }

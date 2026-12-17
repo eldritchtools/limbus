@@ -15,8 +15,6 @@ export default function SetupScreen({ settings, setSettings, shadowData, onStart
                 Guess what the silhouette belongs to.
                 <br /> <br />
                 You will be shown a silhouette of something from the game. Try your best to guess what it belongs to.
-                <br /> <br />
-                Unlike the other guessers, Daily and Multiplayer mode are unavailable. More features will be added over time.
             </>}
         ></PageHeader>
 
@@ -108,13 +106,9 @@ export default function SetupScreen({ settings, setSettings, shadowData, onStart
                                 />
                                 <span>{data.label}</span>
                             </label>
-                            {data.useShadowData && <span className="sub-text">Last Updated: {shadowData[id].lastUpdated}</span>}
                         </div>
                     )}
                 </div>
-                <span className="sub-text">
-                    More categories will be added over time.
-                </span>
             </div>
         </div>
 

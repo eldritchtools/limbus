@@ -39,7 +39,8 @@ const identityFilterMatchFunctions = {
     "sinner": (filter, item) => filter === item.sinnerId,
     "statusFull": (filter, item) => (item.statuses || []).includes(filter),
     "tag": (filter, item) => (item.tags || []).includes(filter),
-    "season": (filter, item) => filter === item.season || (filter === 9100 && item.season > 9100)
+    "season": (filter, item) => filter === item.season || (filter === 9100 && item.season > 9100),
+    "mechanic": (filter, item) => (item.mechTags || []).includes(filter)
 };
 
 const egoFilterMatchFunctions = {
