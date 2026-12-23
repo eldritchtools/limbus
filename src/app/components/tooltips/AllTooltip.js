@@ -13,6 +13,7 @@ import RatingHelpTooltip from "./RatingHelpTooltip";
 import RatingTooltip from "./RatingTooltip";
 import SkillTooltip from "./SkillTooltip";
 import StatusTooltip from "./StatusTooltip";
+import SynergyTooltip from "./SynergyTooltip";
 import TeamCodeTooltip from "./TeamCodeTooltip";
 import { ThemePackTooltip } from "./ThemePackTooltip";
 import TimerTooltip from "./TimerTooltip";
@@ -37,5 +38,6 @@ export default function AllTooltips() {
         <ClashArenaSkillTooltip />
         <ClashArenaDraftTooltip />
         <AltOptionsTooltip />
+        <SynergyTooltip />
     </>;
 }

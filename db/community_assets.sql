@@ -208,3 +208,77 @@ CREATE EXTENSION IF NOT EXISTS pg_trgm;
 
 CREATE INDEX community_assets_keywords_trgm_idx
 ON community_assets USING GIN (keywords gin_trgm_ops);
+
+CREATE OR REPLACE FUNCTION get_community_asset_keywords(
+  p_type community_asset_type,
+  p_min_count INT DEFAULT 3,
+  p_examples INT DEFAULT 3,
+  p_limit INT DEFAULT 30
+)
+RETURNS TABLE (
+  keyword TEXT,
+  asset_count BIGINT,
+  examples TEXT[]
+) AS $$
+BEGIN
+  RETURN QUERY
+  WITH asset_keywords AS (
+    SELECT
+      a.id,
+      LOWER(TRIM(k.keyword)) AS keyword
+    FROM community_assets a
+    CROSS JOIN LATERAL
+      UNNEST(STRING_TO_ARRAY(a.keywords, ',')) AS k(keyword)
+    WHERE
+      a.type = p_type
+      AND NOT a.is_deleted
+      AND TRIM(k.keyword) <> ''
+  ),
+
+  keyword_counts AS (
+    SELECT
+      ak.keyword,
+      COUNT(DISTINCT ak.id) AS asset_count
+    FROM asset_keywords ak
+    GROUP BY ak.keyword
+    HAVING COUNT(DISTINCT ak.id) >= p_min_count
+  ),
+
+  selected_keywords AS (
+    SELECT
+      kc.keyword,
+      kc.asset_count,
+      CASE
+        WHEN kc.asset_count >= 20 THEN 1
+        WHEN kc.asset_count >= 10 THEN 2
+        ELSE 3
+      END AS popularity_tier
+    FROM keyword_counts kc
+    ORDER BY
+      popularity_tier,
+      RANDOM()
+    LIMIT p_limit
+  )
+
+  SELECT
+    sk.keyword,
+    sk.asset_count,
+    examples.ids
+  FROM selected_keywords sk
+
+  CROSS JOIN LATERAL (
+    SELECT ARRAY(
+      SELECT ak.id
+      FROM asset_keywords ak
+      WHERE ak.keyword = sk.keyword
+      ORDER BY RANDOM()
+      LIMIT p_examples
+    ) AS ids
+  ) examples
+
+  ORDER BY
+    sk.popularity_tier,
+    RANDOM();
+
+END;
+$$ LANGUAGE plpgsql;

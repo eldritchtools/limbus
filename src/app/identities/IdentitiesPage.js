@@ -103,6 +103,7 @@ function IdentityList({
 }) {
     const [altNames, altNamesLoading] = useData("alt_names");
     const [company, setCompany] = useState(null);
+    const [wishlist, setWishlist] = useState(null);
     const { user } = useAuth();
     const { isMobile } = useBreakpoint();
 
@@ -125,13 +126,19 @@ function IdentityList({
 
         const handleCompany = company => {
             if (!company) return;
-            const newValue = new Set();
+            const newCompany = new Set();
             const masks = company.identities.map(mask => bitsetFunctions.fromString(mask));
             Object.entries(identities).forEach(([id, identity]) => {
                 if (bitsetFunctions.hasFlag(masks[identity.sinnerId - 1], Number(id.slice(-2)) - 1))
-                    newValue.add(id);
+                    newCompany.add(id);
             });
-            setCompany(newValue);
+            setCompany(newCompany);
+
+            const newWishlist = new Set();
+            company.wishlist.forEach(id => {
+                if (id[0] === 'i') newWishlist.add(id.slice(1));
+            });
+            setWishlist(newWishlist);
         }
 
         if (user) {
@@ -156,6 +163,7 @@ function IdentityList({
             identity => {
                 if (companyFilter && company) {
                     if (companyFilter === "include" && !company.has(identity.id)) return false;
+                    if (companyFilter === "wishlist" && !wishlist.has(identity.id)) return false;
                     if (companyFilter === "exclude" && company.has(identity.id)) return false;
                 }
                 return searchString.length === 0 || checkFilterMatch(searchString, buildSearchStrings(identity, altNamesLoading ? null : altNames));
@@ -167,7 +175,7 @@ function IdentityList({
     },
         [
             initState, initIdentities, identities, identitiesLoading,
-            searchString, filters, company, companyFilter,
+            searchString, filters, company, wishlist, companyFilter,
             selectedStatuses, selectedFactionTags, selectedSeasons, selectedMechanics,
             strictFiltering, altNames, altNamesLoading
         ]);
@@ -434,6 +442,8 @@ export default function IdentitiesPage({ initIdentities, compare }) {
                     <div style={{ display: "flex", alignItems: "center", gap: "0.1rem" }}>
                         <button className={companyFilter === "include" ? "active" : null} style={{ padding: "0 2px" }}
                             onClick={() => handleSetCompanyFilter("include")} {...getGeneralTooltipProps("Include")}>✓</button>
+                        <button className={companyFilter === "wishlist" ? "active" : null} style={{ padding: "0 2px" }}
+                            onClick={() => handleSetCompanyFilter("wishlist")} {...getGeneralTooltipProps("Wishlist")}>☆</button>
                         <button className={companyFilter === "exclude" ? "active" : null} style={{ padding: "0 2px" }}
                             onClick={() => handleSetCompanyFilter("exclude")} {...getGeneralTooltipProps("Exclude")}>−</button>
                         Company Filter

@@ -8,6 +8,7 @@ import BuildDisplay from "../build/BuildDisplay";
 import BuildDisplayMenuCard from "../build/BuildDisplayMenuCard";
 import DisplayTypeButton from "../build/DisplayTypeButton";
 import Distribution from "../build/Distribution";
+import Synergies from "../build/Synergies";
 import TeamCodeComponent from "../build/TeamCodeComponent";
 import useBuildWithAlts from "../build/useBuildWithAlts";
 import TeamBuild from "../contentCards/TeamBuild";
@@ -98,6 +99,7 @@ export default function RecommendedBuildsDisplay({ builds, setBuilds, editable =
                         <TeamCodeComponent teamCode={derivedBuild.teamCode} />
                     </BuildDisplayMenuCard>
                     <Distribution build={derivedBuild} />
+                    <Synergies build={derivedBuild} />
                     <EventRolls build={derivedBuild} />
                 </div>
             </DragContainer>

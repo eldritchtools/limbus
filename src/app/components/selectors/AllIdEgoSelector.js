@@ -29,6 +29,7 @@ export default function AllIdEgoSelector({ identityIds, egoIds, setIdentityId, s
     const [identityAdvOpts, setIdentityAdvOpts] = useState([]);
     const [egoAdvOpts, setEgoAdvOpts] = useState([]);
     const [company, setCompany] = useState(null);
+    const [wishlist, setWishlist] = useState(null);
 
     const list = useMemo(() => {
         let result = [];
@@ -39,18 +40,24 @@ export default function AllIdEgoSelector({ identityIds, egoIds, setIdentityId, s
 
             const handleCompany = company => {
                 if (!company) return;
-                const newValue = new Set();
+                const newCompany = new Set();
                 const idMasks = company.identities.map(mask => bitsetFunctions.fromString(mask));
                 Object.entries(identityOptions).forEach(([id, identity]) => {
                     if (bitsetFunctions.hasFlag(idMasks[identity.sinnerId - 1], Number(id.slice(-2)) - 1))
-                        newValue.add(id);
+                        newCompany.add(id);
                 });
                 const egoMasks = company.egos.map(mask => bitsetFunctions.fromString(mask));
                 Object.entries(egoOptions).forEach(([id, ego]) => {
                     if (bitsetFunctions.hasFlag(egoMasks[ego.sinnerId - 1], Number(id.slice(-2)) - 1))
-                        newValue.add(id);
+                        newCompany.add(id);
                 });
-                setCompany(newValue);
+                setCompany(newCompany);
+
+                const newWishlist = new Set();
+                company.wishlist.forEach(id => {
+                    if (["i", "e"].includes(id[0])) newWishlist.add(id.slice(1));
+                });
+                setWishlist(newWishlist);
             }
 
             if (user) {
@@ -61,16 +68,21 @@ export default function AllIdEgoSelector({ identityIds, egoIds, setIdentityId, s
         }
 
         if (mode === "id") {
-            const { strict, addedFilters, filterFunction, sortFunctions: sortFuncs, companyFilter } = getFilterSortAdvancedOptionsData(mode, identityAdvOpts);
+            const { strict, addedFilters, filterFunction, sortFunctions: sortFuncs, companyFilter, wishlistFilter } = getFilterSortAdvancedOptionsData(mode, identityAdvOpts);
             sortFunctions.push(...sortFuncs);
 
-            if(companyFilter) fetchCompany();
+            if (companyFilter || wishlistFilter) fetchCompany();
 
             const prefiltered = Object.entries(identityOptions).filter(([id]) => !identityIds.includes(id)).map(([, data]) => data);
             result = filterByFilters("identity", prefiltered, [...filters, ...addedFilters],
                 data => {
                     if (data.upcoming) return false;
-                    if (companyFilter && company && !company.has(data.id)) return false;
+                    if (companyFilter && wishlistFilter) {
+                        if (company && wishlist && !company.has(data.id) && !wishlist.has(data.id)) return false;
+                    } else {
+                        if (companyFilter && company && !company.has(data.id)) return false;
+                        if (wishlistFilter && wishlist && !wishlist.has(data.id)) return false;
+                    }
                     if (searchString.length !== 0 && !checkFilterMatch(searchString, buildSearchStrings(data, altNamesLoading ? null : altNames))) return false;
                     if (!filterFunction(data)) return false;
                     return true;
@@ -78,16 +90,21 @@ export default function AllIdEgoSelector({ identityIds, egoIds, setIdentityId, s
                 strict
             );
         } else {
-            const { strict, addedFilters, filterFunction, sortFunctions: sortFuncs, companyFilter } = getFilterSortAdvancedOptionsData(mode, egoAdvOpts);
+            const { strict, addedFilters, filterFunction, sortFunctions: sortFuncs, companyFilter, wishlistFilter } = getFilterSortAdvancedOptionsData(mode, egoAdvOpts);
             sortFunctions.push(...sortFuncs);
 
-            if(companyFilter) fetchCompany();
+            if (companyFilter || wishlistFilter) fetchCompany();
 
             const prefiltered = Object.entries(egoOptions).filter(([id]) => !egoIds.some(list => list.includes(id))).map(([, data]) => data);
             result = filterByFilters("ego", prefiltered, [...filters, ...addedFilters],
                 data => {
                     if (data.upcoming) return false;
-                    if (companyFilter && company && !company.has(data.id)) return false;
+                    if (companyFilter && wishlistFilter) {
+                        if (company && wishlist && !company.has(data.id) && !wishlist.has(data.id)) return false;
+                    } else {
+                        if (companyFilter && company && !company.has(data.id)) return false;
+                        if (wishlistFilter && wishlist && !wishlist.has(data.id)) return false;
+                    }
                     if (searchString.length !== 0 && !checkFilterMatch(searchString, buildSearchStrings(data, altNamesLoading ? null : altNames))) return false;
                     if (!filterFunction(data)) return false;
                     return true;
@@ -140,7 +157,7 @@ export default function AllIdEgoSelector({ identityIds, egoIds, setIdentityId, s
     }, [
         mode, identityIds, egoIds, setIdentityId, setEgoId,
         identityOptions, egoOptions, searchString, filters, includeSelectedFirst,
-        user, company, altNames, altNamesLoading, identityAdvOpts, egoAdvOpts
+        user, company, wishlist, altNames, altNamesLoading, identityAdvOpts, egoAdvOpts
     ]);
 
     return <div className="panel-container" style={{ gap: "0.5rem", width: "100%" }}>

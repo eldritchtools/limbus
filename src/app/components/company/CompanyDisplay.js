@@ -271,13 +271,6 @@ function CompanyDisplayMain({
         return categories;
     }, [activeTabs]);
 
-    const cycleOwnedFilter = () => {
-        if (ownedFilter === "both") setOwnedFilter("yes");
-        else if (ownedFilter === "yes") setOwnedFilter("no");
-        else if (ownedFilter === "no") setOwnedFilter("wish");
-        else setOwnedFilter("both");
-    }
-
     const [items, count, totalCount] = useMemo(() => {
         let filtered = [];
         const sortFunctions = [];

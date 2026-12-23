@@ -16,7 +16,6 @@ export async function updateCommunityAsset(id, prefix, keywords) {
 }
 
 export async function searchCommunityAssets(query, type, includeKeywords=false, limit = 50) {
-    console.log("test");
     return callRPC("search_community_assets_v4", { p_query: query, p_type: type, p_include_keywords: includeKeywords, p_limit: limit });
 }
 
@@ -83,4 +82,9 @@ export async function getRecentCommunityAssets(type, limit = 50) {
         if (error) throw error;
         return data;
     });
+}
+
+export async function getCommunityAssetKeywords(type) {
+    // p_min_count = 3, p_examples = 3, p_limit = 30
+    return callRPC("get_community_asset_keywords", { p_type: type });
 }
