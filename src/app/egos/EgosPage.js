@@ -103,6 +103,7 @@ function EgoList({
 }) {
     const [altNames, altNamesLoading] = useData("alt_names");
     const [company, setCompany] = useState(null);
+    const [wishlist, setWishlist] = useState(null);
     const { user } = useAuth();
     const { isMobile } = useBreakpoint();
 
@@ -121,13 +122,19 @@ function EgoList({
 
         const handleCompany = company => {
             if (!company) return;
-            const newValue = new Set();
+            const newCompany = new Set();
             const masks = company.egos.map(mask => bitsetFunctions.fromString(mask));
             Object.entries(egos).forEach(([id, ego]) => {
                 if (bitsetFunctions.hasFlag(masks[ego.sinnerId - 1], Number(id.slice(-2)) - 1))
-                    newValue.add(id);
+                    newCompany.add(id);
             });
-            setCompany(newValue);
+            setCompany(newCompany);
+
+            const newWishlist = new Set();
+            company.wishlist.forEach(id => {
+                if (id[0] === 'e') newWishlist.add(id.slice(1));
+            });
+            setWishlist(newWishlist);
         }
 
         if (user) {
@@ -150,6 +157,7 @@ function EgoList({
             ego => {
                 if (companyFilter && company) {
                     if (companyFilter === "include" && !company.has(ego.id)) return false;
+                    if (companyFilter === "wishlist" && !wishlist.has(ego.id)) return false;
                     if (companyFilter === "exclude" && company.has(ego.id)) return false;
                 }
                 return searchString.length === 0 || checkFilterMatch(searchString, buildSearchStrings(ego, altNamesLoading ? null : altNames));
@@ -161,7 +169,7 @@ function EgoList({
     },
         [
             initState, initEgos, egos, egosLoading,
-            searchString, filters, company, companyFilter,
+            searchString, filters, company, wishlist, companyFilter,
             selectedStatuses, selectedSeasons,
             strictFiltering, altNames, altNamesLoading
         ]);
@@ -398,6 +406,8 @@ export default function EgosPage({ initEgos, compare }) {
                     <div style={{ display: "flex", alignItems: "center", gap: "0.1rem" }}>
                         <button className={companyFilter === "include" ? "active" : null} style={{ padding: "0 2px" }}
                             onClick={() => handleSetCompanyFilter("include")} {...getGeneralTooltipProps("Include")}>✓</button>
+                        <button className={companyFilter === "wishlist" ? "active" : null} style={{ padding: "0 2px" }}
+                            onClick={() => handleSetCompanyFilter("wishlist")} {...getGeneralTooltipProps("Wishlist")}>☆</button>
                         <button className={companyFilter === "exclude" ? "active" : null} style={{ padding: "0 2px" }}
                             onClick={() => handleSetCompanyFilter("exclude")} {...getGeneralTooltipProps("Exclude")}>−</button>
                         Company Filter

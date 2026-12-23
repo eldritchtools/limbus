@@ -8,6 +8,7 @@ import BuildDisplay from "@/app/components/build/BuildDisplay";
 import BuildDisplayMenuCard from "@/app/components/build/BuildDisplayMenuCard";
 import DisplayTypeButton from "@/app/components/build/DisplayTypeButton";
 import Distribution from "@/app/components/build/Distribution";
+import Synergies from "@/app/components/build/Synergies";
 import TeamCodeComponent from "@/app/components/build/TeamCodeComponent";
 import useBuildWithAlts from "@/app/components/build/useBuildWithAlts";
 import DragContainer from "@/app/components/objects/DragContainer";
@@ -51,6 +52,7 @@ export function BuildDisplaySection({ build }) {
                     <TeamCodeComponent teamCode={derivedBuild.teamCode} />
                 </BuildDisplayMenuCard>
                 <Distribution build={derivedBuild} />
+                <Synergies build={derivedBuild} />
             </div>
         </DragContainer>
     </>

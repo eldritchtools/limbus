@@ -9,14 +9,13 @@ import { HorizontalDivider } from "../components/objects/Dividers";
 import PageHeader from "../components/pageTemplates/PageHeader";
 import { getGeneralTooltipProps } from "../components/tooltips/GeneralTooltip";
 import { useAuth } from "../database/authProvider";
-import { createCommunityAsset, deleteCommunityAsset, getCommunityAsset, getRecentCommunityAssets, getUserCommunityAssets, searchCommunityAssets, updateCommunityAsset } from "../database/communityAssets";
+import { createCommunityAsset, deleteCommunityAsset, getCommunityAsset, getCommunityAssetKeywords, getRecentCommunityAssets, getUserCommunityAssets, searchCommunityAssets, updateCommunityAsset } from "../database/communityAssets";
 import { uiColors } from "../lib/colors";
 import { triggerCommunityAssetUploadedEvent } from "../lib/gaEvents";
 import useLocalState from "../lib/useLocalState";
 
-function SearchComponent({ type }) {
+function SearchComponent({ type, search, setSearch }) {
     const { openCommunityAssetModal } = useModal();
-    const [search, setSearch] = useState("");
     const [assets, setAssets] = useState([]);
     const [fetching, setFetching] = useState(false);
     const fetchTimeout = useRef(null);
@@ -64,6 +63,45 @@ function SearchComponent({ type }) {
                         <span style={{ wordWrap: "break-word", overflowWrap: "break-word", width: size, textAlign: "center" }}>
                             {prefix}_{id}
                         </span>
+                    </div>
+                )}
+            </div>
+        }
+    </div>
+}
+
+function KeywordsComponent({ type, setSearch, setMode }) {
+    const { openCommunityAssetModal } = useModal();
+    const [data, setData] = useState(null);
+
+    useEffect(() => {
+        const fetchKeywords = async () => {
+            setData(null);
+
+            const fetched = await getCommunityAssetKeywords(type);
+            setData(fetched);
+        }
+
+        fetchKeywords();
+    }, [type]);
+
+    const size = "100px";
+
+    return <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: "100%" }}>
+        {!data ?
+            <p className="title-text">Loading...</p> :
+            <div style={{ display: "grid", gridTemplateColumns: `repeat(auto-fill, minmax(350px, 1fr))`, gap: "0.5rem", maxWidth: "min(1600px, 100%)" }}>
+                {data.map(({ keyword, asset_count, examples }) =>
+                    <div key={keyword} className="panel-container">
+                        <span>Keyword: {keyword} ({asset_count})</span>
+                        <div style={{ display: "flex", gap: "0.2rem", justifyContent: "center" }}>
+                            {examples.map(id =>
+                                <div key={id} className={styles.asset} onClick={() => openCommunityAssetModal({ imageId: id })}>
+                                    <CommunityAsset id={id} type={"sm"} style={{ objectFit: "cover", width: size, height: size }} />
+                                </div>
+                            )}
+                        </div>
+                        <button onClick={() => { setSearch(keyword); setMode("search"); }}>Search Keyword</button>
                     </div>
                 )}
             </div>
@@ -269,7 +307,7 @@ function ManageComponent({ type }) {
                     </span>
                     <input value={selectedAsset.prefix} onChange={(e) => setSelectedAsset(p => ({ ...p, prefix: e.target.value }))} />
                     <span style={{ display: "flex", justifyContent: "end" }}>
-                        <span {...getGeneralTooltipProps("Additional terms to help search for the asset")} className="hover-text">Keywords:</span>
+                        <span {...getGeneralTooltipProps("Additional terms to help search for the asset. Please separate with commas.")} className="hover-text">Keywords:</span>
                     </span>
                     <input value={selectedAsset.keywords} onChange={(e) => setSelectedAsset(p => ({ ...p, keywords: e.target.value }))} />
                     <div />
@@ -310,6 +348,8 @@ export default function CommunityAssetsPage() {
     const [mode, setMode] = useLocalState("communityAssetsMode", "search");
     const [type, setType] = useLocalState("communityAssetsType", "emote");
 
+    const [search, setSearch] = useState("");
+
     return <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "0.5rem" }}>
         <PageHeader
             title={"Community Assets"}
@@ -331,6 +371,13 @@ export default function CommunityAssetsPage() {
             >
                 Search
             </div>
+            <div
+                {...getGeneralTooltipProps("Discover keywords often used by the community")}
+                className={`tab-header ${mode === "keywords" ? "active" : ""}`}
+                onClick={() => setMode("keywords")}
+            >
+                Keywords
+            </div>
             {user &&
                 <div
                     {...getGeneralTooltipProps("Upload new assets or edit assets you've previously uploaded")}
@@ -342,20 +389,18 @@ export default function CommunityAssetsPage() {
             }
         </div>
 
-        {mode === "search" ?
-            <span>Browsing assets uploaded by the community</span> :
-            <span>Managing uploaded assets</span>
-        }
+        {mode === "search" && <span>Browsing assets uploaded by the community</span>}
+        {mode === "keywords" && <span>Browsing keywords commonly used by the community</span>}
+        {mode === "manage" && <span>Managing uploaded assets</span>}
 
         <div style={{ display: "flex", gap: "1rem" }}>
             <div className={`tab-header ${type === "emote" ? "active" : ""}`} onClick={() => setType("emote")}>Emotes</div>
             <div className={`tab-header ${type === "sticker" ? "active" : ""}`} onClick={() => setType("sticker")}>Stickers</div>
         </div>
 
-        {mode === "search" ?
-            <SearchComponent type={type} /> :
-            <ManageComponent type={type} />
-        }
+        {mode === "search" && <SearchComponent type={type} search={search} setSearch={setSearch} />}
+        {mode === "keywords" && <KeywordsComponent type={type} setSearch={setSearch} setMode={setMode} />}
+        {mode === "manage" && <ManageComponent type={type} />}
     </div>
 }
 

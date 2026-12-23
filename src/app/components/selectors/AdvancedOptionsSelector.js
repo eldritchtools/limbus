@@ -11,13 +11,16 @@ import { affinities, LEVEL_CAP } from "@/app/lib/constants";
 import { selectStyleSmall } from "@/app/styles/selectStyle";
 
 const allOptionTypes = {
-    "strict": "Strict Filtering"
+    "strict": "Strict Filtering",
+    "company": "Company Filter",
+    "wishlist": "Wishlist Filter"
 }
 
 const bothOptionTypes = {
     "season": "Season Filter",
     "strict": "Strict Filtering",
-    "company": "Company Filter"
+    "company": "Company Filter",
+    "wishlist": "Wishlist Filter"
 }
 
 const advancedOptionTypes = {
@@ -25,7 +28,8 @@ const advancedOptionTypes = {
     "filter": "Filter",
     "season": "Season Filter",
     "strict": "Strict Filtering",
-    "company": "Company Filter"
+    "company": "Company Filter",
+    "wishlist": "Wishlist Filter"
     // "passive": "Show Passives"
 }
 
@@ -36,7 +40,9 @@ const identityAdvancedOptionTypes = {
 
 const announcerAdvancedOptionTypes = {
     "walpurgis": "Walpurgis",
-    "ideality": "Ideality"
+    "ideality": "Ideality",
+    "company": "Company Filter",
+    "wishlist": "Wishlist Filter"
 }
 
 const advancedOptionStyle = {
@@ -146,8 +152,8 @@ const optionsMapping = {
     "all": allOptionTypes,
     "both": bothOptionTypes,
     "announcer": announcerAdvancedOptionTypes,
-    "id": {...advancedOptionTypes, ...identityAdvancedOptionTypes},
-    "ego": {...advancedOptionTypes, ...{}},
+    "id": { ...advancedOptionTypes, ...identityAdvancedOptionTypes },
+    "ego": { ...advancedOptionTypes, ...{} },
     "facade": allOptionTypes,
     "none": allOptionTypes
 }
@@ -155,8 +161,8 @@ const optionsMapping = {
 function AdvancedOption({ mode, type, param, affinity, order, cond, value, faction, season, mechanic, setOptionParam, removeOption, noCompany }) {
     const options = optionsMapping[mode];
 
-    const finalOptions = noCompany ? 
-        Object.fromEntries(Object.entries(options).filter(([x]) => x !== "company")) :
+    const finalOptions = noCompany ?
+        Object.fromEntries(Object.entries(options).filter(([x]) => x !== "company" && x !== "wishlist")) :
         options
 
     const typeDropdown = <DropdownButton
@@ -278,7 +284,8 @@ export function getFilterSortAdvancedOptionsData(mode, advancedOptions) {
     }
 
     const strict = advancedOptions.some(opt => opt.type === "strict");
-    const company = advancedOptions.some(opt => opt.type === "company")
+    const company = advancedOptions.some(opt => opt.type === "company");
+    const wishlist = advancedOptions.some(opt => opt.type === "wishlist");
 
     const addedFilters = advancedOptions.reduce((f, opt) => {
         if (opt.type === "faction" && opt.faction !== undefined && opt.faction !== null) f.push(["tag", opt.faction]);
@@ -325,7 +332,7 @@ export function getFilterSortAdvancedOptionsData(mode, advancedOptions) {
         });
     })
 
-    return { strict, addedFilters, filterFunction, sortFunctions, companyFilter: company };
+    return { strict, addedFilters, filterFunction, sortFunctions, companyFilter: company, wishlistFilter: wishlist };
 }
 
 export function AdvancedOptionsLabels({ mode, advancedOptions, data }) {

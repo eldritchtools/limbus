@@ -10,6 +10,7 @@ import DeploymentComponent from "../build/DeploymentComponent";
 import DisplayTypeButton from "../build/DisplayTypeButton";
 import Distribution from "../build/Distribution";
 import PassiveSearch from "../build/PassiveSearch";
+import Synergies from "../build/Synergies";
 import TeamCodeComponent from "../build/TeamCodeComponent";
 import useBuildWithAlts from "../build/useBuildWithAlts";
 import { useEgosWithUpcoming, useIdentitiesWithUpcoming } from "../dataHooks/upcoming";
@@ -282,6 +283,7 @@ export default function BuildEditingComponent({
                     </>}
                 </BuildDisplayMenuCard>
                 {!minimalEditor && <Distribution build={build} />}
+                {!minimalEditor && <Synergies build={build} />}
                 {includeEventRolls && <EventRolls build={build} />}
                 {minimalEditor &&
                     <BuildDisplayMenuCard>
