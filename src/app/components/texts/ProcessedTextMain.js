@@ -21,7 +21,10 @@ const tagMap = {
     "Jia Family": ({ children, key }) => <span key={key}>{`<Jia Family>`}{children}</span>,
     "Those Who Govern": ({ children, key }) => <span key={key}>{`<Those Who Govern>`}{children}</span>,
     "Those Who Attend": ({ children, key }) => <span key={key}>{`<Those Who Attend>`}{children}</span>,
-    "East": ({ children, key }) => <span key={key}>{`<East>`}{children}</span>
+    "East": ({ children, key }) => <span key={key}>{`<East>`}{children}</span>,
+    "Le Noir": ({ children, key }) => <span key={key}>{`<Le Noir>`}{children}</span>,
+    "Le Rouge": ({ children, key }) => <span key={key}>{`<Le Rouge>`}{children}</span>,
+    "Sisyphe": ({ children, key }) => <span key={key}>{`<Sisyphe>`}{children}</span>,
 };
 
 function parseToTree(input) {
