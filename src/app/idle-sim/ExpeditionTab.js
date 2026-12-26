@@ -16,6 +16,7 @@ import { getIdleSimTooltipProps } from "./idleSimTooltip";
 import { AgentMenuSelector, GearMenuSelector } from "./selectors";
 import { formatSp, toCurrencyStr } from "./util";
 import KeywordIcon from "../components/icons/KeywordIcon";
+import HoldButton from "../components/objects/HoldButton";
 import NumberInput from "../components/objects/NumberInput";
 import { getGeneralTooltipProps } from "../components/tooltips/GeneralTooltip";
 
@@ -193,6 +194,12 @@ function ExpeditionTileOngoing({ idleSim, expedition }) {
             <div style={{ textAlign: "center", color: "#ddd", fontSize: "0.8rem" }}>
                 Wave {expedition.wave + 1}/{data.waves.length}
             </div>
+        </div>
+
+        <div style={{ position: "absolute", top: "2%", right: "1%", zIndex: 101 }} {...getGeneralTooltipProps("Hold to cancel. This will not refund Ahn or recover damage received by your agents.")}>
+            <HoldButton onConfirm={() => idleSim.cancelExpedition(expedition.id)} duration={2000} style={{ fontSize: "0.8rem" }}>
+                Cancel Expedition
+            </HoldButton>
         </div>
     </ExpeditionTileBase>
 }

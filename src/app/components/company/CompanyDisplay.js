@@ -493,6 +493,8 @@ function CompanyDisplayMain({
     }
 
     const setAllFiltered = () => {
+        if(!confirm("Are you sure you want to set all filtered items as owned?")) return;
+
         const list = separateSinners ?
             Object.entries(items).map(([, list]) => list).reduce((acc, list) => { acc.push(...list); return acc; }, []) : items;
         const newIdBitsets = [...identityBitsets];
@@ -520,6 +522,8 @@ function CompanyDisplayMain({
     }
 
     const unsetAllFiltered = () => {
+        if(!confirm("Are you sure you want to set all filtered items as unowned?")) return;
+
         const list = separateSinners ?
             Object.entries(items).map(([, list]) => list).reduce((acc, list) => { acc.push(...list); return acc; }, []) : items;
         const newIdBitsets = [...identityBitsets];
