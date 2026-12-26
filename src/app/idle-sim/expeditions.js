@@ -157,6 +157,15 @@ export function claimExpedition(data, state, id) {
     return nextState;
 }
 
+export function cancelExpedition(state, id) {
+    const expedition = state.expeditions.find(ex => ex.id === id);
+    if(!expedition) return null;
+
+    const nextState = structuredClone(state);
+    nextState.expeditions = nextState.expeditions.filter(ex => ex.id !== id);
+    return nextState;
+}
+
 export function rewardToText(data, state, reward) {
     switch (reward.type) {
         case "xp":

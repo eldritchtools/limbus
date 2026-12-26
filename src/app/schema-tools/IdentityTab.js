@@ -9,7 +9,6 @@ import NumberInput from "../components/objects/NumberInput";
 import { FactionDropdownSelector } from "../components/selectors/FactionSelectors";
 import IconsSelector from "../components/selectors/IconsSelector";
 import ProcessedText from "../components/texts/ProcessedText";
-import { getGeneralTooltipProps } from "../components/tooltips/GeneralTooltip";
 import { ColoredResistance } from "../lib/colors";
 import { affinities } from "../lib/constants";
 import { buildSearchStrings, checkFilterMatch, filterByFilters } from "../lib/filter";
@@ -148,6 +147,8 @@ export default function IdentityTab({ schemaData }) {
 
             <IconsSelector type={"column"} categories={["sinner", "status", "atkType", "affinity"]} values={filters} setValues={setFilters} />
         </div>
+
+        <span style={{ fontSize: "1.2rem", fontWeight: "bold" }}>Results: {idsFiltered.length}</span>
 
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(215px, 1fr))", justifyItems: "center", gap: "0.5rem", width: "100%" }}>
             {idsFiltered.map(id => <div key={id.id} style={{

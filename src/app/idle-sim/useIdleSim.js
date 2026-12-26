@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { assignAgentGroup, assignAgentPoints, assignAgentSprite, dismissAgent, moveAgent, renameAgent } from "./agents";
 import { AUTOSAVE_INTERVAL, TICK_CHECK_INTERVAL } from "./constants";
 import { chooseEventOption, dismissEvent } from "./events";
-import { claimExpedition, removeAutoExpedition, startExpeditionManual } from "./expeditions";
+import { cancelExpedition, claimExpedition, removeAutoExpedition, startExpeditionManual } from "./expeditions";
 import { assignAgent, assignSubject, renameDepartment, setCycleLength, setScheduleBlock, unassignAgent, unassignSubject } from "./facility";
 import { buyGear, equipGear, unequipGear } from "./gear";
 import { chooseCandidate, rerollCandidates, startHiring } from "./hiring";
@@ -232,6 +232,7 @@ export default function useIdleSim() {
             setCycleLength: (departmentIndex, cycleLength) => { updateState(setCycleLength(stateRef.current, departmentIndex, cycleLength)) },
             setScheduleBlock: (departmentIndex, agentId, block, subjectId) => { updateState(setScheduleBlock(data, stateRef.current, departmentIndex, agentId, block, subjectId)) },
             startExpedition: (expeditionId, agentIds, auto) => { updateState(startExpeditionManual(data, stateRef.current, expeditionId, agentIds, auto)); },
+            cancelExpedition: (expeditionId) => { updateState(cancelExpedition(stateRef.current, expeditionId)); },
             removeAutoExpedition: (autoId) => { updateState(removeAutoExpedition(stateRef.current, autoId)) },
             claimExpedition: id => { updateState(claimExpedition(data, stateRef.current, id)); },
             chooseEventOption: (id, optionIndex) => { updateState(chooseEventOption(data, stateRef.current, id, optionIndex)); },

@@ -233,8 +233,8 @@ export default function RatingModalContent({ modalId, type, id, getCommunityRevi
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
-    const review = getUserReviews ? getUserReviews()[id] : dbUserReview;
-    const communityRating = getCommunityReviews ? getCommunityReviews()[id] : dbCommunityRating;
+    const review = getUserReviews ? getUserReviews()?.[id] : dbUserReview;
+    const communityRating = getCommunityReviews ? getCommunityReviews()?.[id] : dbCommunityRating;
 
     useEffect(() => {
         const fetchBuilds = async () => {
