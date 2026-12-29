@@ -17,6 +17,7 @@ import SinnerIcon from "@/app/components/icons/SinnerIcon";
 import MarkdownEditorWrapper from "@/app/components/markdown/MarkdownEditorWrapper";
 import { useModal } from "@/app/components/modals/ModalProvider";
 import NoPrefetchLink from "@/app/components/NoPrefetchLink";
+import { HorizontalDivider } from "@/app/components/objects/Dividers";
 import DragContainer from "@/app/components/objects/DragContainer";
 import DropdownButton from "@/app/components/objects/DropdownButton";
 import RatingComponent from "@/app/components/ratings/RatingComponent";
@@ -136,7 +137,7 @@ function BuildsTab({ builds }) {
     </DragContainer>
 }
 
-function BottomLinks({ sinnerId, identities, egos }) {
+function BottomLinks({ sinnerId, relatedData, identities, egos }) {
     const [id, setId] = useState(sinnerId);
     const [identitiesData, identitiesDataLoading] = useData("identities_mini");
     const [egosData, egosDataLoading] = useData("egos_mini");
@@ -160,27 +161,48 @@ function BottomLinks({ sinnerId, identities, egos }) {
             </h4>
         ])), []);
 
-    return <div style={{ display: "flex", flexDirection: "column", gap: "0.2rem", alignItems: "start", maxWidth: "100%", border: "1px var(--primary-border-color) solid", borderRadius: "0.5rem", padding: "0.2rem", marginTop: "1rem" }}>
+    const toIcon = (id, data) => {
+        if (identitiesDataLoading || egosDataLoading) return null;
+
+        if (id[0] === '1')
+            return <NoPrefetchLink key={id} href={`/identities/${id}`}>
+                <IdentityIcon identity={data ?? identitiesData[id]} displayName={true} displayRarity={true} size={92} style={{ pointerEvents: "none", borderRadius: "0.5rem" }} />
+            </NoPrefetchLink>
+        else if (id[0] === '2')
+            return <NoPrefetchLink key={id} href={`/egos/${id}`}>
+                <EgoIcon ego={data ?? egosData[id]} type={"awaken"} displayName={true} displayRarity={true} size={92} style={{ pointerEvents: "none", borderRadius: "0.5rem" }} />
+            </NoPrefetchLink>
+
+        return null;
+    }
+
+    return <div style={{ display: "flex", flexDirection: "column", gap: "0.2rem", alignItems: "start", maxWidth: "min(1600px, 100%)", border: "1px var(--primary-border-color) solid", borderRadius: "0.5rem", padding: "0.2rem", marginTop: "1rem" }}>
+        {
+            relatedData && <>
+                <h4 style={{ margin: 0, alignSelf: "center" }}>Related Identities and E.G.O</h4>
+                <DragContainer>
+                    <div style={{ display: "flex", gap: "1rem" }}>
+                        {relatedData.factionMechanic && <div style={{ display: "flex", flexDirection: "column", gap: "0.2rem" }}>
+                            <span style={{ fontWeight: "bold", whiteSpace: "nowrap" }}>Related by Faction or Mechanics</span>
+                            <div style={{ display: "flex", gap: "0.2rem" }}>{relatedData.factionMechanic.map(id => toIcon(id))}</div>
+                        </div>}
+                        {relatedData.synergy && <div style={{ display: "flex", flexDirection: "column", gap: "0.2rem" }}>
+                            <span style={{ fontWeight: "bold", whiteSpace: "nowrap" }}>Related by Synergy</span>
+                            <div style={{ display: "flex", gap: "0.2rem" }}>{relatedData.synergy.map(id => toIcon(id))}</div>
+                        </div>}
+                    </div>
+                </DragContainer>
+                <HorizontalDivider />
+            </>
+        }
         <h4 key={id} style={{ display: "flex", gap: "0.2rem", alignItems: "center", alignSelf: "center", margin: 0 }}>
-            Select Sinner:
+            Other Identities and E.G.O of
             <DropdownButton value={id} setValue={setId} options={options} styleOverride={{ border: "none", background: "none", padding: 0 }} />
         </h4>
         <DragContainer>
             <div style={{ display: "flex", flexDirection: "column", gap: "0.2rem" }}>
-                <div style={{ display: "flex", gap: "0.2rem" }}>
-                    {idList.map(([id, data]) =>
-                        <NoPrefetchLink key={id} href={`/identities/${id}`}>
-                            <IdentityIcon identity={data} displayName={true} displayRarity={true} size={92} style={{ borderRadius: "0.5rem" }} />
-                        </NoPrefetchLink>
-                    )}
-                </div>
-                <div style={{ display: "flex", gap: "0.2rem" }}>
-                    {egoList.map(([id, data]) =>
-                        <NoPrefetchLink key={id} href={`/egos/${id}`}>
-                            <EgoIcon ego={data} type={"awaken"} displayName={true} displayRarity={true} size={92} style={{ borderRadius: "0.5rem" }} />
-                        </NoPrefetchLink>
-                    )}
-                </div>
+                <div style={{ display: "flex", gap: "0.2rem" }}>{idList.map(([id, data]) => toIcon(id, data))}</div>
+                <div style={{ display: "flex", gap: "0.2rem" }}>{egoList.map(([id, data]) => toIcon(id, data))}</div>
             </div>
         </DragContainer>
     </div>
@@ -369,14 +391,14 @@ export default function EgoPage({ id, egoData, initSkillData, notesTab, initSkil
                 <SkillsTab
                     awakeningSkills={awakeningSkills} preAwakeningSkills={preAwakeningSkills}
                     corrosionSkills={corrosionSkills} preCorrosionSkills={preCorrosionSkills}
-                    passives={passives} prePassives={prePassives} 
+                    passives={passives} prePassives={prePassives}
                     synergies={synergies} preSynergies={preSynergies}
                     compareMode={compareMode} preuptie={preuptie}
                     skillBonuses={skillBonuses}
                 />
             }
 
-            <BottomLinks sinnerId={egoData.sinnerId} identities={minifiedIdentities} egos={minifiedEgos} />
+            <BottomLinks sinnerId={egoData.sinnerId} relatedData={initSkillData.related} identities={minifiedIdentities} egos={minifiedEgos} />
         </div>
     </>
 }

@@ -53,6 +53,7 @@ const paths = [
             { path: "/timers", title: "Timers and Roadmap" },
             { path: "/gms-explorer", title: "GMS Explorer" },
             { path: "/schema-tools", title: "Schema Tools" },
+            { path: "/synergies", title: "Synergies" },
             { path: "/release-history", title: "Release History" }
         ]
     },

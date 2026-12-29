@@ -88,6 +88,7 @@ export function compileSkillData(type, ownerData, skillData, tier = 5) {
             combatPassives: compileCombatPassives(skillData, tier),
             supportPassives: compileSupportPassives(skillData, tier),
             sanity: skillData?.sanity ?? null,
+            related: skillData?.related ?? null,
             notes: skillData?.notes ?? {}
         };
     } else if (type === "ego") {
@@ -108,6 +109,7 @@ export function compileSkillData(type, ownerData, skillData, tier = 5) {
             ) ?? [],
             passives: compileEgoPassives(skillData, tier),
             synergies: compileEgoSynergies(skillData, tier),
+            related: skillData?.related ?? null,
             notes: skillData?.notes ?? {}
         }
     }
