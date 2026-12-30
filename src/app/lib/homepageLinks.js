@@ -23,7 +23,8 @@ export const homepageLinks = [
             { href: "/encounters", title: "Encounters", icon: "HugeIrritationAlly" },
             { href: "/timers", title: "Timers and Roadmap", icon: "TickTockTickTock" },
             { href: "/gms-explorer", title: "GMS Explorer", icon: "SisyphusDiamond" },
-            { href: "/schema-tools", title: "Schema Tools", icon: "BulletWoundHole" }
+            { href: "/schema-tools", title: "Schema Tools", icon: "BulletWoundHole" },
+            { href: "/synergies", title: "Synergies", icon: "ComboSkill" }
         ]
     },
     {
@@ -33,7 +34,8 @@ export const homepageLinks = [
             { href: "/gifts", title: "E.G.O Gifts", icon: "PowerOfLoveAndJustice" },
             { href: "/fusions", title: "Fusion Recipes", icon: "VibrationNesting" },
             { href: "/theme-packs", title: "Theme Packs", icon: "VengeanceBookSpider" },
-            { href: "/md-events", title: "Choice Events", icon: "Aggro" }
+            { href: "/md-events", title: "Choice Events", icon: "Aggro" },
+            { href: "/universal", title: "Universal Gifts/Gift Combos", icon: "RailWayTwoGift" },
         ]
     },
     {

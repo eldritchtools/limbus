@@ -11,6 +11,7 @@ import EgoIcon from "../components/icons/EgoIcon";
 import KeywordIcon from "../components/icons/KeywordIcon";
 import RarityIcon from "../components/icons/RarityIcon";
 import SinnerIcon from "../components/icons/SinnerIcon";
+import TierIcon from "../components/icons/TierIcon";
 import NoPrefetchLink from "../components/NoPrefetchLink";
 import { HorizontalDivider } from "../components/objects/Dividers";
 import DropdownButton from "../components/objects/DropdownButton";
@@ -97,7 +98,7 @@ function EgoCard({ ego }) {
 
 function EgoList({
     initEgos, egos, egosLoading,
-    searchString, filters, displayType,
+    searchString, filters, maxTS, displayType,
     separateSinners, companyFilter, strictFiltering,
     selectedStatuses, selectedSeasons, compareMode
 }) {
@@ -110,12 +111,13 @@ function EgoList({
     const initState = useMemo(() => (
         searchString.length === 0 &&
         filters.length === 0 &&
+        maxTS === "any" &&
         !separateSinners &&
         compareMode === "off" &&
         selectedStatuses.length === 0 &&
         selectedSeasons.length === 0 &&
         !companyFilter
-    ), [searchString, filters, separateSinners, compareMode, selectedStatuses, selectedSeasons, companyFilter]);
+    ), [searchString, filters, maxTS, separateSinners, compareMode, selectedStatuses, selectedSeasons, companyFilter]);
 
     useEffect(() => {
         if (egosLoading) return;
@@ -160,6 +162,8 @@ function EgoList({
                     if (companyFilter === "wishlist" && !wishlist.has(ego.id)) return false;
                     if (companyFilter === "exclude" && company.has(ego.id)) return false;
                 }
+                if (maxTS === "4" && (ego.maxThreadspin ?? 4) !== 4) return false;
+                if (maxTS === "5" && (ego.maxThreadspin ?? 4) !== 5) return false;
                 return searchString.length === 0 || checkFilterMatch(searchString, buildSearchStrings(ego, altNamesLoading ? null : altNames));
             },
             strictFiltering
@@ -169,7 +173,7 @@ function EgoList({
     },
         [
             initState, initEgos, egos, egosLoading,
-            searchString, filters, company, wishlist, companyFilter,
+            searchString, maxTS, filters, company, wishlist, companyFilter,
             selectedStatuses, selectedSeasons,
             strictFiltering, altNames, altNamesLoading
         ]);
@@ -278,6 +282,7 @@ export default function EgosPage({ initEgos, compare }) {
 
     const [searchString, setSearchString] = useState("");
     const [filters, setFilters] = useLocalState("idEgoFilters", []);
+    const [maxTS, setMaxTS] = useLocalState("egoMaxTS", "any");
     const [displayType, setDisplayType] = useLocalState("idEgoDisplayType", "icon");
     const [strictFiltering, setStrictFiltering] = useLocalState("idEgoStrictFiltering", false);
     const [separateSinners, setSeparateSinners] = useLocalState("idEgoSeparateSinners", false);
@@ -371,6 +376,23 @@ export default function EgosPage({ initEgos, compare }) {
                         excludeMode={seasonsExcluding}
                     />
                     <div style={{ display: "flex", alignItems: "center", justifyContent: "end" }}>
+                        <span>Max Threadspin:</span>
+                    </div>
+                    <div style={{ display: "flex", flexDirection: "row", gap: "0.5rem", alignItems: "center", flexWrap: "wrap" }}>
+                        <label style={{ display: "flex", alignItems: "center" }}>
+                            <input type="radio" name="maxTS" value={"any"} checked={maxTS === "any"} onChange={e => setMaxTS(e.target.value)} />
+                            Any
+                        </label>
+                        <label style={{ display: "flex", alignItems: "center" }}>
+                            <input type="radio" name="maxTS" value={"4"} checked={maxTS === "4"} onChange={e => setMaxTS(e.target.value)} />
+                            <TierIcon tier={4} scale={.75} />
+                        </label>
+                        <label style={{ display: "flex", alignItems: "center" }}>
+                            <input type="radio" name="maxTS" value={"5"} checked={maxTS === "5"} onChange={e => setMaxTS(e.target.value)} />
+                            <TierIcon tier={5} scale={.75} />
+                        </label>
+                    </div>
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "end" }}>
                         <span className="hover-text" {...getGeneralTooltipProps("Additional details like skills and passives can be viewed on the Cards and Full Details display types by turning on Advanced Compare Mode and changing the compare target.")}>Display Type:</span>
                     </div>
                     <div style={{ display: "flex", flexDirection: "row", gap: "0.5rem", alignItems: "center", flexWrap: "wrap" }}>
@@ -427,6 +449,7 @@ export default function EgosPage({ initEgos, compare }) {
             egosLoading={egosLoading}
             searchString={searchString}
             filters={filters}
+            maxTS={maxTS}
             displayType={displayType}
             separateSinners={separateSinners}
             companyFilter={companyFilter}

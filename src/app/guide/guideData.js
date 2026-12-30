@@ -195,6 +195,13 @@ export const guideData = [
                 ],
             },
             {
+                title: "Synergies",
+                description: "Browse Synergies in the game.",
+                details: [
+                    "Browse all the different Synergies available in the game."
+                ],
+            },
+            {
                 title: "Release History",
                 description: "View the different identities and E.G.Os by release order.",
                 details: [

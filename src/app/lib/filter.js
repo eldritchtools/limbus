@@ -93,8 +93,16 @@ const schemaFilterMatchFunctions = {
     "status": (filter, item) => (item.keywords || []).includes(filter),
     "sinner": (filter, item) => filter === item.sinnerId,
     "tag": (filter, item) => (item.tags || []).includes(filter),
-    "skillType": (filter, item) => (item.atkTypes || []).includes(filter.toLowerCase()) || (item.type.toLowerCase() === filter.toLowerCase()),
-    "affinity": (filter, item) => (item.affinities || []).includes(filter.toLowerCase()) || (item.affinity.toLowerCase() === filter.toLowerCase())
+    "skillType": (filter, item) => {
+        if (item.atkTypes) return item.atkTypes.includes(filter.toLowerCase());
+        if (item.type) return item.type.toLowerCase() === filter.toLowerCase();
+        return false;
+    },
+    "affinity": (filter, item) => {
+        if (item.affinities) return item.affinities.includes(filter.toLowerCase());
+        if (item.affinity) return item.affinity.toLowerCase() === filter.toLowerCase();
+        return false
+    }
 }
 
 export function filterByFilters(type, items, filters, additionalFilter, strictFiltering = false) {
