@@ -97,6 +97,8 @@ function SingleResult({ result }) {
     }
     if (result.type === "healHp")
         return constructTargetedString(result.target, "heals", "heal", `${result.value} HP.`)
+    if (result.type === "healHpPercent")
+        return constructTargetedString(result.target, "heals", "heal", `${result.value}% HP.`)
     if (result.type === "healHpFull")
         return constructTargetedString(result.target, "heals", "heal", `to full HP.`)
     if (result.type === "healSp")
